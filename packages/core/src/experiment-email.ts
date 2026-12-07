@@ -14,6 +14,10 @@ export interface ExperimentEmailInput {
   /** Two beacons the server redirects to a one-time address, and two it answers with an error. */
   redirectProbeUrls: string[];
   errorProbeUrls: string[];
+  /** Written-review test: the text field was tapped, has text in it, and the address its form is sent to. */
+  focusProbeUrl: string;
+  typedProbeUrl: string;
+  formProbeUrl: string;
 }
 
 const FONT = "font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;";
@@ -36,6 +40,11 @@ const HIDDEN = "display:none;";
  *  - Redirect and error rows: two buttons each, to see whether a beacon that is
  *    redirected, or one that gets an error, is requested again when its rule
  *    matches a second time (an ordinary beacon is not).
+ *
+ *  - Written review: a text field in a form. CSS can tell that the field was
+ *    tapped and that it is no longer empty, but not what was typed, so the
+ *    text can only travel by sending the form. The test shows whether the mail
+ *    client lets the shopper type, and where a sent form goes.
  *
  * Every input comes before the two blocks, because `~` only reaches later siblings.
  */
@@ -65,6 +74,8 @@ export function buildExperimentEmail(input: ExperimentEmailInput): BuiltEmail {
     ]),
     `#x-never:checked ~ .x-interactive .x-bd{background-image:${url(input.decoyUrl)};}`,
     `#x-tick:checked ~ .x-interactive .x-box{background-image:${url(input.tickProbeUrl)};background-repeat:repeat;}`,
+    `.x-text:focus ~ .x-bfocus{background-image:${url(input.focusProbeUrl)};}`,
+    `.x-text:not(:placeholder-shown) ~ .x-btyped{background-image:${url(input.typedProbeUrl)};}`,
   ].join("\n");
 
   const inputs = [
@@ -132,12 +143,20 @@ ${NOT_OUTLOOK_END}
       <li>Tap &ldquo;Load the image&rdquo;.</li>
       <li>In the Redirect row tap A, B, A. Do the same in the Error row.</li>
       <li>Close this email, open it again, and tap A in both rows.</li>
+      <li>Type a few made-up words in the text box, then tap &ldquo;Send text&rdquo;. Note what happens.</li>
     </ol>
     <p style="margin:0 0 8px;">${starLabels}</p>
     <p style="margin:0 0 20px;min-height:22px;color:#555555;">${picked}</p>
     <p style="margin:0 0 8px;"><label for="x-tick" style="${button}padding:10px 16px;">Load the image</label></p>
     <div class="x-box" style="margin:0 0 20px;padding:16px 12px;border:1px solid #1a1a1a;border-radius:8px;">This box turns green when the image has loaded.</div>
     ${pairRows}
+    <form method="get" action="${escapeHtml(input.formProbeUrl)}" style="margin:20px 0 0;">
+      <p style="margin:0 0 8px;">Written review</p>
+      <textarea class="x-text" name="text" rows="3" maxlength="200" placeholder="Type a few made-up words" style="${FONT}display:block;width:100%;box-sizing:border-box;margin:0 0 8px;padding:10px;border:1px solid #1a1a1a;border-radius:8px;font-size:16px;line-height:22px;"></textarea>
+      <div class="x-bfocus" style="${holder}"></div>
+      <div class="x-btyped" style="${holder}"></div>
+      <button type="submit" style="${FONT}${button}padding:10px 16px;background:#ffffff;">Send text</button>
+    </form>
     ${holders}
   </div>
   ${NOT_OUTLOOK_END}

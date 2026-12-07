@@ -17,8 +17,21 @@ export type EventKind = "open" | "star" | "confirm" | "decoy" | "link" | "submit
  * - tick:        the beacon whose response is shown as a visible image was fetched
  * - redirect-N:  caching test: answered with a redirect to a one-time address
  * - error-N:     caching test: answered with an error and no image
+ * - focus:       written-review test: the text field was tapped
+ * - typed:       written-review test: the text field is no longer empty
+ * - form:        written-review test: the form around the text field was sent; the text is in the request's query
  */
-export const PROBES = ["interactive", "tick", "redirect-1", "redirect-2", "error-1", "error-2"] as const;
+export const PROBES = [
+  "interactive",
+  "tick",
+  "redirect-1",
+  "redirect-2",
+  "error-1",
+  "error-2",
+  "focus",
+  "typed",
+  "form",
+] as const;
 export type Probe = (typeof PROBES)[number];
 
 /** Which email a send carries. An experiment send has no confirm beacons, so it never gets a review. */

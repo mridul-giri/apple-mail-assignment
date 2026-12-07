@@ -74,7 +74,11 @@ export async function recordEvent(
 /** Recomputes the send's review and tells the dashboard. Safe to call any number of times. */
 export async function afterEvent(sendId: string | null): Promise<void> {
   try {
-    if (sendId) await resolveSend(sendId);
+    if (sendId) {
+      const startedAt = performance.now();
+      await resolveSend(sendId);
+      console.log(JSON.stringify({ msg: "resolved", send: sendId, resolveMs: Math.round(performance.now() - startedAt) }));
+    }
   } catch (error) {
     console.error("resolver failed", { sendId, error });
   }

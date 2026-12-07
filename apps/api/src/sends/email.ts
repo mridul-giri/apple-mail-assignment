@@ -35,6 +35,9 @@ export function emailForSend(send: SendWithProduct, options = { live: true }): B
       tickProbeUrl: beacon("probe", "tick"),
       redirectProbeUrls: [beacon("probe", "redirect-1"), beacon("probe", "redirect-2")],
       errorProbeUrls: [beacon("probe", "error-1"), beacon("probe", "error-2")],
+      focusProbeUrl: beacon("probe", "focus"),
+      typedProbeUrl: beacon("probe", "typed"),
+      formProbeUrl: beacon("probe", "form"),
     });
   }
 

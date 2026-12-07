@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { isExpired, signToken, verifyToken } from "./tokens";
+import { PROBES } from "./types";
 
 const SECRET = "test-secret";
 const SEND = "abcDEF123_-xyz00";
@@ -43,8 +44,8 @@ describe("tokens", () => {
     expect(() => signToken({ sendId: "has.dot", kind: "open", value: "0" }, SECRET)).toThrow();
   });
 
-  it("signs the two probes and no other probe value", () => {
-    for (const value of ["interactive", "tick"]) {
+  it("signs the known probes and no other probe value", () => {
+    for (const value of PROBES) {
       const token = signToken({ sendId: SEND, kind: "probe", value }, SECRET);
       expect(verifyToken(token, SECRET)).toEqual({ sendId: SEND, kind: "probe", value });
     }

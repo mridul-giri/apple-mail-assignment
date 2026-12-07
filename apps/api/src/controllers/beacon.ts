@@ -29,6 +29,10 @@ const SAVED: Image = {
   body: readFileSync(new URL("../assets/saved.png", import.meta.url)),
 };
 
+/** What the browser shows when the experiment email's form is sent. The typed text is in the stored request, never echoed. */
+const FORM_RECEIVED =
+  '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Form received</title><p style="font-family:sans-serif;margin:24px;">The server received the form. You can close this page and go back to your email.</p>';
+
 const NO_STORE = { "Cache-Control": "no-store, private, max-age=0", Pragma: "no-cache", Expires: "0" };
 
 /**
@@ -48,7 +52,8 @@ const NO_STORE = { "Cache-Control": "no-store, private, max-age=0", Pragma: "no-
  *     saved" image, but only if the stored review is exactly this choice.
  *
  * The experiment email's probes get their own answers: "tick" a green pixel,
- * "redirect-N" the same redirect, "error-N" an error with no image.
+ * "redirect-N" the same redirect, "error-N" an error with no image, "form" a
+ * short page, because a sent form opens in a browser.
  */
 export async function serveBeacon(req: Request<{ file: string }>, res: Response): Promise<void> {
   const token = req.params.file.replace(/\.gif$/, "");
@@ -76,6 +81,11 @@ export async function serveBeacon(req: Request<{ file: string }>, res: Response)
     }
     if (valid && kind === "probe") {
       if (value === "tick") image = GREEN_PIXEL;
+      if (value === "form") {
+        res.status(200).set(NO_STORE).type("html").send(FORM_RECEIVED);
+        void afterEvent(sendId);
+        return;
+      }
       if (value.startsWith("error-")) {
         res.status(503).set(NO_STORE).end();
         void afterEvent(sendId);
