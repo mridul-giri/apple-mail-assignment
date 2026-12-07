@@ -42,7 +42,7 @@ apps/
     src/schemas.ts      zod schemas for every request body the API accepts
     src/routes/         one router per file: paths, body parsers and middleware only, no logic
     src/controllers/    the request handlers, one file per router, same file names:
-      beacon.ts         GET /b/<token>.gif: store the raw request, return the pixel ("Rating saved" image for a counted confirm)
+      beacon.ts         GET /b/<token>.gif: store the raw request, return the pixel (a confirm is redirected, then gets the "Rating saved" receipt)
       rating-page.ts    GET and POST /r/<token>: the hosted rating page
       auth.ts           login, logout, session check
       sends.ts          products, create a send, list sends, send detail, email preview, evidence export

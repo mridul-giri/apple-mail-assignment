@@ -35,45 +35,56 @@ const NO_STORE = { "Cache-Control": "no-store, private, max-age=0", Pragma: "no-
  * GET /b/<token>.gif
  *
  * Verifies the token, stores the raw request, and answers with the same
- * transparent pixel whether or not the token was valid. Two answers differ,
- * because the email shows them to the shopper as proof of arrival:
+ * transparent pixel whether or not the token was valid.
  *
- *  - a confirm gets the "Rating saved" image, and only after the resolver ran
- *    and the stored review is exactly this choice;
- *  - the experiment's tick probe gets a green pixel once it is stored.
+ * A confirm is answered in two steps, because Apple Mail keeps every image it
+ * has loaded and never asks for that address again, whatever the cache headers
+ * say. A redirect is the one answer it does ask for again after the email is
+ * reopened (experiment send ORD-679207). So:
  *
- * The cache headers ask proxies and clients not to keep the image; the design
- * does not rely on them obeying. Apple Mail does not obey (see PLAN.md), so the
- * experiment email carries two probes that test other ways to be asked again:
- * "redirect-N" is sent on to a one-time address, "error-N" gets no image.
+ *  1. the confirm request is stored and resolved, then redirected to the same
+ *     address with a one-time `?n=`;
+ *  2. that second request is stored as a "receipt" event and gets the "Rating
+ *     saved" image, but only if the stored review is exactly this choice.
+ *
+ * The experiment email's probes get their own answers: "tick" a green pixel,
+ * "redirect-N" the same redirect, "error-N" an error with no image.
  */
 export async function serveBeacon(req: Request<{ file: string }>, res: Response): Promise<void> {
   const token = req.params.file.replace(/\.gif$/, "");
+  const followUp = req.query.n !== undefined;
+  const redirect = () => res.redirect(302, `${req.path}?n=${randomBytes(6).toString("base64url")}`);
   let sendId: string | null = null;
   let image = PIXEL;
-  let resolved = false;
   try {
     const who = await identify(token, ["open", "star", "confirm", "decoy", "probe"]);
-    await recordEvent(req, who);
+    const valid = !who.rejected && who.payload !== null && who.send !== null;
+    const kind = who.payload?.kind;
+    const value = who.payload?.value ?? "";
     sendId = who.send?.id ?? null;
 
-    if (!who.rejected && who.payload && sendId) {
-      const { kind, value } = who.payload;
-      if (kind === "probe" && value === "tick") image = GREEN_PIXEL;
-      if (kind === "probe" && value.startsWith("error-")) {
+    const isReceipt = valid && kind === "confirm" && followUp;
+    await recordEvent(req, who, isReceipt ? { kind: "receipt", value } : undefined);
+
+    if (valid && sendId && kind === "confirm") {
+      if (!followUp) {
+        await afterEvent(sendId);
+        redirect();
+        return;
+      }
+      if (await reviewIs(sendId, value)) image = SAVED;
+    }
+    if (valid && kind === "probe") {
+      if (value === "tick") image = GREEN_PIXEL;
+      if (value.startsWith("error-")) {
         res.status(503).set(NO_STORE).end();
         void afterEvent(sendId);
         return;
       }
-      if (kind === "probe" && value.startsWith("redirect-") && req.query.n === undefined) {
-        res.redirect(302, `${req.path}?n=${randomBytes(6).toString("base64url")}`);
+      if (value.startsWith("redirect-") && !followUp) {
+        redirect();
         void afterEvent(sendId);
         return;
-      }
-      if (kind === "confirm") {
-        await afterEvent(sendId);
-        resolved = true;
-        if (await reviewIs(sendId, value)) image = SAVED;
       }
     }
   } catch (error) {
@@ -85,5 +96,5 @@ export async function serveBeacon(req: Request<{ file: string }>, res: Response)
     .set({ ...NO_STORE, "Content-Type": image.type, "Content-Length": String(image.body.length) })
     .end(image.body);
 
-  if (!resolved) void afterEvent(sendId);
+  void afterEvent(sendId);
 }

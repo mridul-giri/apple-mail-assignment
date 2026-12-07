@@ -60,6 +60,10 @@ The **Shopper** picking a number of stars in the **Interactive version**. Eviden
 **Confirm**:
 The **Shopper** stating in the **Interactive version** that the chosen stars and tags are final.
 
+**Receipt**:
+The "Rating saved" image the email shows after a **Confirm**. The server sends it only when the stored **Review** is exactly what was confirmed.
+_Avoid_: Tick, confirmation image
+
 **Submit**:
 The **Shopper** sending the form on the **Hosted rating page**. It counts the same as a **Confirm**.
 

@@ -6,9 +6,10 @@
  * - decoy:   a beacon in a CSS rule that can never match; only a scanner fetches it
  * - link:    a fallback star link was opened (evidence only)
  * - submit:  the hosted rating page was submitted (stars + tags)
+ * - receipt: the second step of a confirm: the "Rating saved" image was fetched (evidence only)
  * - probe:   reports what the mail client did, not what the shopper chose (evidence only)
  */
-export type EventKind = "open" | "star" | "confirm" | "decoy" | "link" | "submit" | "probe";
+export type EventKind = "open" | "star" | "confirm" | "decoy" | "link" | "submit" | "probe" | "receipt";
 
 /**
  * What a probe reports.
@@ -24,8 +25,8 @@ export type Probe = (typeof PROBES)[number];
 export const SEND_TEMPLATES = ["review", "experiment"] as const;
 export type SendTemplate = (typeof SEND_TEMPLATES)[number];
 
-/** Kinds that can appear in a signed URL. A submit is a form POST, never a URL. */
-export type TokenKind = Exclude<EventKind, "submit">;
+/** Kinds that can appear in a signed URL. A submit is a form POST; a receipt reuses the confirm's token. */
+export type TokenKind = Exclude<EventKind, "submit" | "receipt">;
 
 export type Via = "apple_proxy" | "google_proxy" | "direct" | "unknown";
 

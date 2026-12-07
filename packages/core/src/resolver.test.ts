@@ -18,13 +18,14 @@ describe("resolver", () => {
     expect(resolve([])).toMatchObject({ review: null, status: "sent" });
   });
 
-  it("never turns opens, star taps, link opens or probes into a review", () => {
+  it("never turns opens, star taps, link opens, probes or receipts into a review", () => {
     const events = [
       event("open", "0", 0),
       event("star", "5", 1000),
       event("link", "5", 5000),
       event("probe", "interactive", 6000),
       event("probe", "tick", 9000),
+      event("receipt", "5-0", 9500),
     ];
     const result = resolve(events);
     expect(result.review).toBeNull();
