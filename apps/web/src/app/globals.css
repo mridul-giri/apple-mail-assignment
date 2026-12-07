@@ -1,0 +1,81 @@
+@import "tailwindcss";
+
+:root {
+  --page: #f6f6f4;
+  --surface: #ffffff;
+  --ink: #1a1a1a;
+  --muted: #5c5c57;
+  --line: #dcdcd6;
+  --good: #1f6b45;
+  --good-soft: #e4f3ea;
+  --bad: #a3271f;
+  --bad-soft: #fbe9e7;
+  --info: #1f4f8f;
+  --info-soft: #e4edf9;
+  --neutral-soft: #ecece8;
+  --star: #a8690c;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #121212;
+    --surface: #1c1c1b;
+    --ink: #ededea;
+    --muted: #a8a8a2;
+    --line: #363633;
+    --good: #7fd3a4;
+    --good-soft: #15301f;
+    --bad: #f19a92;
+    --bad-soft: #3a1815;
+    --info: #9cc2f5;
+    --info-soft: #162840;
+    --neutral-soft: #2a2a28;
+    --star: #e5b454;
+  }
+}
+
+@theme inline {
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-good: var(--good);
+  --color-good-soft: var(--good-soft);
+  --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-neutral-soft: var(--neutral-soft);
+  --color-star: var(--star);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--page);
+  color: var(--ink);
+}
+
+@utility field {
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--surface);
+  padding: 0.5rem 0.625rem;
+  font-weight: 400;
+  min-height: 2.5rem;
+}
+
+@utility button {
+  border-radius: 0.5rem;
+  background: var(--ink);
+  color: var(--page);
+  padding: 0.5rem 1rem;
+  font-weight: 600;
+  min-height: 2.5rem;
+  cursor: pointer;
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+}

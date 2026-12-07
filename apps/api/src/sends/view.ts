@@ -1,0 +1,60 @@
+import { resolve, type EventView, type ReviewView, type SendDetail, type SendSummary } from "@repo/core";
+import type { Prisma } from "@repo/db";
+
+export type SendRow = Prisma.SendModel & {
+  product: Prisma.ProductModel;
+  events: Prisma.RawEventModel[];
+  review: Prisma.ReviewModel | null;
+};
+
+function reviewView(review: Prisma.ReviewModel | null): ReviewView | null {
+  if (!review) return null;
+  return {
+    stars: review.stars,
+    tags: review.tags,
+    source: review.source === "page" ? "page" : "email",
+    sourceEventId: review.sourceEventId,
+    confirmedAt: review.confirmedAt.toISOString(),
+  };
+}
+
+/**
+ * Shapes a send for the dashboard. The review shown is the stored row; status
+ * and per-event verdicts come from running the resolver over the raw events.
+ */
+export function toSummary(send: SendRow): SendSummary {
+  const { status, openedByProxyOnly } = resolve(send.events);
+  return {
+    id: send.id,
+    recipientEmail: send.recipientEmail,
+    orderId: send.orderId,
+    note: send.note,
+    product: { id: send.product.id, name: send.product.name },
+    createdAt: send.createdAt.toISOString(),
+    status: status === "sent" && !send.providerId ? "not_sent" : status,
+    openedByProxyOnly,
+    mailError: send.mailError,
+    eventCount: send.events.length,
+    review: reviewView(send.review),
+  };
+}
+
+export function toDetail(send: SendRow): SendDetail {
+  const { verdicts } = resolve(send.events);
+  const events: EventView[] = [...send.events]
+    .sort((a, b) => b.receivedAt.getTime() - a.receivedAt.getTime() || b.id - a.id)
+    .map((event) => ({
+      id: event.id,
+      receivedAt: event.receivedAt.toISOString(),
+      kind: event.kind,
+      value: event.value,
+      rejected: event.rejected,
+      verdict: verdicts.get(event.id) ?? "logged",
+      via: event.via,
+      method: event.method,
+      url: event.url,
+      ip: event.ip,
+      userAgent: event.userAgent,
+    }));
+  return { ...toSummary(send), events };
+}

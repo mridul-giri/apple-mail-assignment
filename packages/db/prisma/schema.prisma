@@ -1,0 +1,79 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// A dashboard user. The API creates the seed user at startup from SEED_USER_EMAIL
+/// and SEED_USER_PASSWORD; the password is stored only as a bcrypt hash.
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+}
+
+/// A made-up product that a review email can be sent for.
+model Product {
+  id       String @id
+  name     String
+  imageUrl String
+  sends    Send[]
+}
+
+/// One review email to one recipient for one order and product.
+/// Its random id is the only identity that appears in beacon and link URLs.
+model Send {
+  id             String     @id
+  recipientEmail String
+  orderId        String
+  note           String?
+  /// Message id returned by the mail provider; null when the email was not sent.
+  providerId     String?
+  mailError      String?
+  createdAt      DateTime   @default(now())
+  product        Product    @relation(fields: [productId], references: [id])
+  productId      String
+  events         RawEvent[]
+  review         Review?
+}
+
+/// Every request to a public endpoint, stored as received. Append-only:
+/// rows are never updated or deleted, and nothing here is a review.
+model RawEvent {
+  id         Int      @id @default(autoincrement())
+  receivedAt DateTime @default(now())
+  /// Null when the token could not be tied to a send.
+  send       Send?    @relation(fields: [sendId], references: [id])
+  sendId     String?
+  kind       String?
+  value      String?
+  /// Why the request cannot count (bad_token, unknown_send, expired, ...); null when accepted.
+  rejected   String?
+  method     String
+  url        String
+  userAgent  String
+  ip         String
+  headers    Json
+  /// Derived from user agent and IP: apple_proxy, google_proxy, direct, unknown.
+  via        String
+
+  @@index([sendId, receivedAt])
+}
+
+/// The resolved review for a send. Written only by the resolver, from raw events.
+model Review {
+  send          Send     @relation(fields: [sendId], references: [id])
+  sendId        String   @id
+  stars         Int
+  tags          String[]
+  /// "email" (confirm beacon) or "page" (hosted page submit).
+  source        String
+  /// The raw event this review was resolved from.
+  sourceEventId Int
+  confirmedAt   DateTime
+  updatedAt     DateTime @updatedAt
+}

@@ -1,0 +1,13 @@
+{
+  "$schema": "https://turborepo.dev/schema.json",
+  "ui": "stream",
+  "globalDependencies": [".env"],
+  "tasks": {
+    "generate": { "cache": false },
+    "dev": { "dependsOn": ["^generate"], "cache": false, "persistent": true },
+    "build": { "dependsOn": ["^generate", "^build"], "outputs": [".next/**", "!.next/cache/**"] },
+    "typecheck": { "dependsOn": ["^generate"] },
+    "lint": {},
+    "test": { "dependsOn": ["^generate"] }
+  }
+}

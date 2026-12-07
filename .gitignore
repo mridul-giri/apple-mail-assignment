@@ -1,0 +1,17 @@
+node_modules
+.turbo
+.next
+dist
+*.tsbuildinfo
+.DS_Store
+
+# secrets: only .env.example is committed
+.env
+.env.*
+!.env.example
+
+# Prisma generated client
+packages/db/src/generated
+
+# browser test output
+.playwright-mcp

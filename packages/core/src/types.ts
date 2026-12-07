@@ -1,0 +1,74 @@
+/**
+ * What a request claims to be.
+ * - open:    the ordinary open pixel (the control)
+ * - star:    a star was tapped in the interactive email (evidence only)
+ * - confirm: the confirm step in the interactive email (stars + tags)
+ * - decoy:   a beacon in a CSS rule that can never match; only a scanner fetches it
+ * - link:    a fallback star link was opened (evidence only)
+ * - submit:  the hosted rating page was submitted (stars + tags)
+ */
+export type EventKind = "open" | "star" | "confirm" | "decoy" | "link" | "submit";
+
+/** Kinds that can appear in a signed URL. A submit is a form POST, never a URL. */
+export type TokenKind = Exclude<EventKind, "submit">;
+
+export type Via = "apple_proxy" | "google_proxy" | "direct" | "unknown";
+
+/** Why the resolver did or did not count an event. */
+export type Verdict =
+  | "counted" // this event is the review
+  | "duplicate" // repeats the counted choice; changes nothing
+  | "superseded" // a later choice replaced it
+  | "logged" // evidence only; this kind never creates a review
+  | "ignored_rejected" // bad, unknown or expired token
+  | "ignored_decoy_burst" // arrived together with the decoy: a scanner, not a tap
+  | "ignored_conflict"; // different confirms at the same moment: not a human
+
+export type SendStatus = "not_sent" | "sent" | "opened" | "rated";
+
+export interface ReviewView {
+  stars: number;
+  tags: string[];
+  source: "email" | "page";
+  sourceEventId: number;
+  confirmedAt: string;
+}
+
+export interface SendSummary {
+  id: string;
+  recipientEmail: string;
+  orderId: string;
+  note: string | null;
+  product: { id: string; name: string };
+  createdAt: string;
+  status: SendStatus;
+  /** True when every sign of an open came through Apple's proxy, which may fetch without a human. */
+  openedByProxyOnly: boolean;
+  mailError: string | null;
+  eventCount: number;
+  review: ReviewView | null;
+}
+
+export interface EventView {
+  id: number;
+  receivedAt: string;
+  kind: string | null;
+  value: string | null;
+  rejected: string | null;
+  verdict: Verdict;
+  via: string;
+  method: string;
+  url: string;
+  ip: string;
+  userAgent: string;
+}
+
+export interface SendDetail extends SendSummary {
+  events: EventView[];
+}
+
+export interface ProductView {
+  id: string;
+  name: string;
+  imageUrl: string;
+}

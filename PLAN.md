@@ -1,0 +1,165 @@
+# In-inbox review collection for Apple Mail: plan and decisions
+
+Source brief: `../Take-home - In-inbox review collection for Apple Mail.pdf` (dated Dec 4, 2026, due within 7 days, ~8 hours budgeted).
+
+Status: **version 1 built and checked locally** (features 1.1 to 1.9). Deploy and real Gmail tests (1.10, 1.11) are next.
+
+## Rules
+
+1. **File size cap.** No source file exceeds 300-400 lines. When a file approaches that, split the module into several files before adding more.
+2. Secrets live in environment variables only, never in the repo.
+3. Made-up products and recipients only.
+
+## What is being judged
+
+| Area | Weight |
+|---|---|
+| Data flow and evidence (signed URLs, raw events apart from reviews, prefetches excluded, caching handled, real logs) | 35% |
+| Works in Apple Mail end to end (macOS and iOS) | 25% |
+| Code quality (small, readable, easy to run) | 15% |
+| Write-up (clear, honest about what failed) | 15% |
+| Fallbacks (links for every other client) | 10% |
+
+## Features
+
+1. **The email.** Product card, 1-5 stars, 2-3 quick tags, confirm step, thank-you state. HTML and CSS only: hidden radio/checkbox inputs, labels, `:checked` selectors.
+2. **Beacons.** A CSS rule that only matches after a tap loads a background image. That image request is the data channel; the choice is encoded in a signed URL.
+3. **Fallbacks.** Clients without CSS states see stars as plain links to a hosted page with the rating pre-filled.
+4. **Beacon endpoint.** Verifies the signature, stores the raw request, returns a 1x1 transparent image with cache headers.
+5. **Storage.** Raw events and resolved reviews in separate tables. A resolver derives the review from events; a request never writes a review directly.
+6. **Web UI.** Password-protected. Send an email to any address, list sends with status (sent, opened, rated), show raw events and the resolved review live.
+7. **Real sends** through a provider, tested on Apple Mail macOS, Mail iOS, Gmail web and app, Outlook.
+
+## Data-flow requirements to prove
+
+- **Identity:** signed URLs (HMAC), no personal data in the URL.
+- **Raw vs. review:** every request stored as received (time, URL, user agent, IP, proxy classification).
+- **Prefetching:** experiment with Apple MPP and Gmail proxy; open pixel as a control; a prefetch never becomes a rating.
+- **Caching:** each real choice reaches the server; explain 3 stars, then 5, then 3 again.
+- **Final state:** a defined winner rule; idempotent recording.
+- **Abuse:** replays, guessed links, floods.
+- **Timing:** tap-to-row latency per client.
+
+## Settled decisions
+
+| # | Decision | Notes |
+|---|---|---|
+| D1 | Stack: Turborepo, TypeScript, Node.js, Express, Postgres, Prisma, Next.js | Chosen by the author |
+| D2 | File size cap of 300-400 lines | Rule 1 |
+| D3 | Build order: (1) pipeline with a plain link-based email, deployed publicly; (2) interactive CSS version for Apple Mail; (3) fallback targeting and testing for Gmail and Outlook; (4) write-up and evidence | The phase 1 email becomes the fallback |
+| D4 | Winner rule: only a confirmed choice becomes a review; the latest confirm wins | Confirm beacon carries the full state (stars + tags) in one signed URL: 5 x 8 = 40 CSS rules. Star taps are logged as evidence only. Solves 3 -> 5 -> 3 because "confirm 3" is a URL not requested before |
+| D5 | Prefetch defence in three layers: review requires a confirm event; a decoy beacon in a CSS rule that can never match flags CSS-scanning fetchers; the resolver rejects impossible patterns (several confirm variants within a second) | Open pixel is the control. Decoy + pixel + conditional beacons give the three-way comparison for the experiment |
+| D6 | Token: opaque random send ID + event kind + value + HMAC-SHA256 signature. Recipient, order and product are looked up in the database | No personal data in the URL |
+| D7 | Resolver runs in-process after each raw event is stored: a pure function that recomputes the review from all of the send's events, then upserts | Idempotent by construction. A queue is a write-up answer, not built |
+| D8 | Live updates through Server-Sent Events from Express | |
+| D9 | Layout: `apps/api` (Express), `apps/web` (Next.js), `packages/db` (Prisma), `packages/core` (tokens, email template, resolver) | No further packages without a reason |
+| D10 | Hosting: API on Railway or Fly.io (must not sleep), web on Vercel, Postgres on Neon | |
+| D11 | Sending through Resend from a verified domain | Domain name still to be supplied (round 2) |
+| D12 | Tests on Apple Mail macOS, Mail iOS, Gmail web and app, Outlook, with Mail Privacy Protection both on and off | Assumes the devices and accounts are available |
+| D13 | AMP for Gmail is last and optional. Written reviews: a short documented experiment, not a feature | |
+| D14 | API on a subdomain of the sending domain (for example `r.<domain>`) | **Domain name not yet supplied** |
+| D15 | Client targeting by capability: fallback shown by default; a hidden pre-checked checkbox with a `:checked ~` rule swaps in the interactive block | Whether this separates Apple Mail from Gmail and Outlook is confirmed on real devices in phase 3 |
+| D16 | Fallback link: GET logs a raw "link opened" event and shows the pre-filled page; only the Submit POST creates a confirm event | Link scanners follow links automatically |
+| D17 | Thank-you state hides the stars and offers a "Change your rating" link to the hosted page. All confirms ordered by time, latest wins | Known gap, to be documented: confirm 4, then 5, then 4 again in-email may hit a cached URL and leave 5 |
+| D18 | Beacon response: 43-byte transparent GIF, `Cache-Control: no-store, private, max-age=0` | The design does not depend on proxies honouring it; logs show whether they do |
+| D19 | Raw events keep the untouched user agent, IP and headers, plus a derived `via` field: `apple_proxy`, `google_proxy`, `direct`, `unknown` | Apple rule written from observed logs, kept in one small function |
+| D20 | Endpoint always returns the same pixel; invalid-signature requests stored as rejected raw events with no send; rate limit per IP and per send; tokens expire after 30 days | Replays need no special handling |
+| D21 | Status derived from events: sent, opened, rated. "Opened" marked proxy-reported when the only evidence came through Apple's proxy | |
+| D22 | Tables: `Product` (three seeded), `Send` (recipient, product, generated order ID, test note), `RawEvent` (append-only), `Review` (one per send, written only by the resolver) | |
+| D23 | Optional test note on each send (for example "iOS Mail, MPP on") | Maps log excerpts to test-table rows |
+| D24 | Tap-to-database time measured by screen recording with the dashboard beside the mail client, plus server receive-to-commit time in logs | Accurate to about a frame; say so in the write-up |
+| D25 | Next.js rewrites proxy `/api/*` to Express; one password from an environment variable; one signed httpOnly cookie. Beacon and fallback routes stay public | Check on first deploy that Server-Sent Events are not buffered through the rewrite; connect directly to the API if they are |
+| D26 | Unit tests for token signing and the resolver only, with Vitest | |
+| D27 | Package manager: Bun (not pnpm) | Runtime question open (round 4) |
+| D28 | Development database: Postgres in Docker. Production: Neon (D10) | |
+| D29 | Git: the author stages and commits after each feature. The assistant never runs `git add` or `git commit` | |
+| D30 | Three versions, replacing the phase order in D3: **Version 1** Gmail, **Version 2** Apple Mail, **Version 3** other email providers plus remaining functionality | Labels are for planning and docs only. No `v1`/`v2`/`v3` in API routes or code names. Scope of each version open (round 4) |
+| D31 | Bun is the package manager and script runner only. Node.js 24 or later runs Express and Next.js. Tests use Vitest | Built and checked on Node.js 26.13 (the installed version); `engines` requires >=24 |
+| D32 | `docker-compose.yml` with only Postgres. Setup: `bun install`, `bun run db:up`, `bun dev` | Postgres is published on host port 5432 |
+| D33 | Version 2 starts with a bare test email (open pixel, one conditional beacon per star, decoy) under each condition: Mail Privacy Protection on and off, macOS and iOS, left unopened for an hour | |
+| D34 | Each star tap fires its own beacon. Tags travel only in the confirm URL | CSS cannot report an un-tick |
+| D35 | The thank-you tick is the image returned by the confirm request, layered over a "Not saved? Submit here" link to the hosted page | Departs from "tiny transparent image" for the confirm only; say so in the write-up. Built after the basic Apple Mail flow works |
+| D36 | Resolver rules, in order: (1) drop invalid or expired signatures; (2) drop every event in a burst that includes the decoy; (3) drop confirms when two or more different confirm values arrive within 2 seconds; (4) the latest remaining confirm wins, and a hosted-page POST counts as a confirm. Every raw event gets a verdict, computed on read and shown in the UI | The 2-second window is a starting value, tuned from experiment logs |
+| D37 | Email built by plain TypeScript functions returning HTML strings; multipart plain text + HTML. No React Email or MJML | |
+| D38 | The author creates the Resend, Neon, Railway, Vercel and GitHub accounts. Keys live in a local `.env`; the repo ships `.env.example` | |
+| D39 | The author requests a Zaymo or Mailmodo sample email for write-up question 6. If none arrives: "didn't get to it" plus a guess labelled as a guess | |
+| D40 | The 100,000-email and Klaviyo questions are answered in the write-up only | Klaviyo outline to be checked against its current documentation |
+| D41 | Final documents: `README.md`, `WRITEUP.md`, `PLAN.md` | |
+| D42 | The author commits a whole version at a time, so each version is built completely before stopping | Replaces "commit after each feature" in D29; the assistant still never runs git commands |
+| D43 | The hosted rating page is served by the Express API (`GET` and `POST /r/<token>`), not by the Next.js app | Changes D9. The raw event then holds the shopper's real IP and user agent, not those of a web server in between |
+| D44 | URLs: beacon `GET /b/<token>.gif`, rating page `/r/<token>`. Token is `sendId.kind.value.signature`; the signature is the first 16 bytes of the HMAC-SHA256, base64url | Expiry is checked against the send's creation time in the database, so it is not in the token |
+| D45 | Event kinds: `open`, `star`, `confirm`, `decoy`, `link`, `submit`. Confirm and submit values are `stars-tagMask` (for example `4-5`) | `submit` is a form POST and never appears in a URL |
+| D46 | Resolver detail: rules 2 and 3 apply to beacons only, not to page submits (a form POST is not a prefetch). When the same choice repeats at the end, the first of that run is the review, so a replay changes no stored field | Refines D36 |
+| D47 | The resolver runs inside a transaction holding a per-send advisory lock, and writes the review row only when the winning event changed | Two simultaneous requests cannot leave a stale review |
+| D48 | Without `RESEND_API_KEY` a send is still created, marked "Not sent", and its email can be opened from the dashboard preview | Lets a reviewer run everything locally without a mail account. The preview disables the open pixel so viewing it is not logged as an open |
+| D49 | Product images come from the public placeholder service placehold.co | Made-up products need images that mail proxies can fetch; swap the URLs in the seed to self-host |
+| D50 | Apple proxy detection is provisional: a request whose user agent is exactly `Mozilla/5.0` | To be replaced by a rule written from our own logs in version 2 (D19) |
+| D51 | Token expiry (30 days) is built in version 1 rather than 3.2 | Rate limiting stays in 3.2 |
+| D52 | Dashboard login uses a JSON Web Token (HS256, 7 days, `jsonwebtoken`), signed with `JWT_SECRET` and carried in an httpOnly cookie | Changes D25's hand-signed cookie. A cookie rather than an `Authorization` header because the live event stream (EventSource) and the email preview tab cannot send headers |
+| D53 | `@repo/db` exports only `prisma` (one client, created at import) and `Prisma` (types), following the author's `perpex` project | Replaces `getDb()` and the re-export of the whole generated client |
+| D54 | Ports: web 3000, API 3001 | |
+| D55 | Development Postgres uses user and password `postgres` | Matches the author's `.env`; `docker-compose.yml` and `.env.example` agree |
+| D56 | The dashboard password is stored only as a bcrypt hash in `UI_PASSWORD_HASH` (cost 10) and checked with `bcrypt.compare`. `bun run hash-password "…"` creates the hash | Replaces the plain `UI_PASSWORD`. `.env.example` ships the hash of the development password `local-dev-password`; a deploy must use its own |
+| D57 | Runtime validation uses zod: environment variables in `config.ts`, and the login, create-send and rating-form bodies in `schemas.ts` | Replaces hand-written checks |
+| D58 | The JWT stays in an httpOnly cookie, not local storage | Discussed and kept: EventSource and the preview tab cannot send headers, and page scripts cannot read the cookie |
+| D59 | Outgoing HTTP uses axios, not `fetch`: the Resend call in the API and the dashboard's request helpers. The live stream stays on EventSource | Chosen by the author. Axios errors are turned into plain errors (`ApiError` in the dashboard, `Error` for mail) so callers do not change and the Resend key in the request config never reaches the logs |
+| D60 | API code is split into routes and controllers: `src/routes/<name>.ts` maps paths to handlers and holds body parsers and middleware; `src/controllers/<name>.ts` holds the handlers and their helpers, one controller file per router | Chosen by the author. Route files stay a readable list of endpoints; behaviour is unchanged |
+| D61 | Dashboard login is email + password against a `User` table. The API creates the seed user at every start from `SEED_USER_EMAIL` and `SEED_USER_PASSWORD` (updating the hash when the password changed); the database keeps only a bcrypt hash. The JWT subject is the user id, with audience `dashboard-user`. Under `next dev` the login form is pre-filled from the same two variables through `next.config.ts` `env`; `next build` never includes them | Replaces D56's `UI_PASSWORD_HASH` and the `hash-password` script. Requested by the author to stop typing the password. The plain password now sits in `.env`, like the other secrets. An unknown email is checked against a dummy hash so it takes as long as a wrong password |
+| D62 | The login form is pre-filled with the seed admin user everywhere, also on the deployed site, not only under `next dev`. The web build reads `SEED_USER_EMAIL` and `SEED_USER_PASSWORD` and writes them into the page | Chosen by the author so reviewers can test with one click. Changes the pre-fill part of D61. Known cost, to state in the write-up: anyone with the web URL can sign in and send email through the Resend domain, which the brief's "so strangers can't send email" asks to prevent. Rate limiting (3.2) and a sending cap reduce the damage |
+
+## Versions
+
+Labels for planning and docs only (D30).
+
+### Version 1: Gmail
+
+The whole pipeline with the link-based email, deployed publicly, tested in Gmail web and the Gmail app.
+
+| # | Feature | Done when |
+|---|---|---|
+| 1.1 ✅ | Monorepo skeleton: Turborepo, Bun workspaces, `apps/api`, `apps/web`, `packages/db`, `packages/core`, Docker Postgres, `.env.example` | `bun dev` starts both apps against the local database |
+| 1.2 ✅ | Schema and seed: `Product`, `Send`, `RawEvent`, `Review`; three made-up products | Migration applies; seed lists three products |
+| 1.3 ✅ | Token signing and verification in `packages/core`, with unit tests | Tampered, expired and malformed tokens are rejected in tests |
+| 1.4 ✅ | Beacon endpoint: verify, store raw event with `via` classification, return the GIF with cache headers; open pixel | A curl request produces a raw event row and a 43-byte GIF |
+| 1.5 ✅ | Resolver with all four rules and per-event verdicts, with unit tests | Tests cover replay, conflicting confirms, decoy burst, latest-wins |
+| 1.6 (built, not yet sent for real) | Link-based email template and sending through Resend | An email with five signed star links arrives in Gmail. Checked so far only through the preview: no Resend key yet |
+| 1.7 ✅ | Hosted rating page: GET logs "link opened", Submit POST creates the confirm event | Opening a link alone creates no review; Submit does |
+| 1.8 ✅ | Password login and the send form (address, product, test note) | Unauthenticated requests to send are refused |
+| 1.9 ✅ | Sends list with status, raw events, verdicts and resolved review, live through Server-Sent Events | A new event appears without a refresh |
+| 1.10 | Deploy: API, web, Neon; domain and DNS for Resend | A send from the public UI to Gmail is rated and shows in the UI |
+| 1.11 | Gmail evidence: web and app tests, Google image proxy log lines | Test-table rows and log excerpts saved |
+
+### Version 2: Apple Mail
+
+| # | Feature | Done when |
+|---|---|---|
+| 2.1 | Prefetch experiment email and the test matrix (D33) | Logs answer whether Apple fetches conditional images without a tap |
+| 2.2 | Interactive email: stars, tags, confirm, thank-you, capability switch between interactive and fallback (D15) | Works in Apple Mail on macOS and iOS; Gmail still shows links |
+| 2.3 | Per-star beacons, 40 confirm rules, decoy | Each tap and the confirm appear as raw events |
+| 2.4 | Receipt-proving thank-you (D35) | With remote images blocked, the shopper sees the link, not the tick |
+| 2.5 | Caching evidence: 3, then 5, then 3 again; same star twice; confirm, reopen, change | Log excerpts saved; `via` rule for Apple written from observed requests |
+
+### Version 3: other clients and remaining functionality
+
+| # | Feature | Done when |
+|---|---|---|
+| 3.1 | Outlook and any other clients tested; fallback fixes | Test-table rows for each |
+| 3.2 | Rate limiting per IP and per send; token expiry | A flood is throttled and logged |
+| 3.3 | Written-review experiment in Apple Mail | Result documented, whatever it is |
+| 3.4 | Timing measurements per client (D24) | Test table complete |
+| 3.5 | `WRITEUP.md`, `README.md`, screen recording | Deliverables checklist complete |
+| 3.6 | Optional: AMP part for Gmail | Only if time remains |
+
+## Open questions
+
+- Sending domain name (needed at feature 1.10, not before).
+- Features 1.10 (deploy) and 1.11 (Gmail tests) are waiting on the author's Resend, Neon, Railway and Vercel accounts.
+
+## Deliverables checklist
+
+- [ ] GitHub repo with README (run, send, deploy)
+- [ ] Deployed web UI URL with password, and beacon endpoint URL
+- [ ] Data-flow write-up, 1-2 pages: diagram, event model, resolver logic, answers to the 8 questions
+- [ ] Test table: client, version, device, interactive or fallback, rating received, tap-to-DB time
+- [ ] Screen recording, 5 minutes or less
+- [ ] Raw log excerpts backing the prefetching and caching claims

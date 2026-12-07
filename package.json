@@ -1,0 +1,36 @@
+{
+  "name": "inbox-reviews",
+  "private": true,
+  "packageManager": "bun@1.4.5",
+  "engines": {
+    "node": ">=24"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "lint": "turbo run lint",
+    "test": "turbo run test",
+    "db:up": "docker compose up -d --wait",
+    "db:generate": "bun run --filter @repo/db generate",
+    "db:migrate": "bun run --filter @repo/db migrate",
+    "db:seed": "bun run --filter @repo/db seed",
+    "db:setup": "bun run --filter @repo/db migrate:deploy && bun run db:generate && bun run db:seed"
+  },
+  "devDependencies": {
+    "turbo": "^2.11.13",
+    "typescript": "^5"
+  },
+  "trustedDependencies": [
+    "esbuild",
+    "prisma",
+    "@prisma/engines",
+    "sharp",
+    "unrs-resolver",
+    "bcrypt"
+  ]
+}
