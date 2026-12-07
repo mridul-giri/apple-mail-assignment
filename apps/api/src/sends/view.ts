@@ -57,6 +57,9 @@ export function toDetail(send: SendRow): SendDetail {
       ip: event.ip,
       userAgent: event.userAgent,
     }));
-  const changedInEmail = events.some((event) => event.kind === "confirm" && event.verdict === "superseded");
+  // Only sends from before the confirm redirect (D84) have this risk; since then every confirm is followed by a receipt.
+  const changedInEmail =
+    events.some((event) => event.kind === "confirm" && event.verdict === "superseded") &&
+    !events.some((event) => event.kind === "receipt");
   return { ...toSummary(send), events, changedInEmail };
 }
