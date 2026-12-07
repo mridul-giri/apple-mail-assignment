@@ -74,7 +74,7 @@ packages/
     src/types.ts        shapes shared by the API and the dashboard
 docker-compose.yml      Postgres only
 apps/api/Dockerfile     image for the API alone; build from the repo root: docker build -f apps/api/Dockerfile .
-apps/api/railway.json   Railway settings for the API (Dockerfile, watch paths, health check, pre-deploy)
+                        (Railway settings for it are listed in PLAN.md D63)
 .dockerignore           keeps node_modules, .next and .env out of the image
 turbo.json              task pipeline; dev, build, typecheck and test generate the Prisma client first
 .env.example            every environment variable, with development defaults
