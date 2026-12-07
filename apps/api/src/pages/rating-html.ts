@@ -40,11 +40,9 @@ export interface RatingPageInput {
   productImageUrl: string;
   /** What to pre-select: the star from the link, or the choice just saved. */
   selection: Selection;
-  /** True right after a successful submit. */
   saved: boolean;
 }
 
-/** The hosted rating page. Opening it records nothing as a review; only Submit does. */
 export function ratingPage(input: RatingPageInput): string {
   const name = escapeHtml(input.productName);
 

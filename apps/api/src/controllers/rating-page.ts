@@ -19,7 +19,6 @@ function refuse(res: Response, who: Identified): boolean {
   return true;
 }
 
-/** Reads stars and tags from the submitted form as "stars-mask"; null when they are not valid. */
 function readForm(body: unknown): string | null {
   const form = ratingFormSchema.safeParse(body ?? {});
   return form.success ? formatSelection(form.data.stars, tagMask(form.data.tags)) : null;

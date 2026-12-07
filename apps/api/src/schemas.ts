@@ -1,8 +1,6 @@
 import { z } from "zod";
 import { MAX_STARS, SEND_TEMPLATES, TAGS } from "@repo/core";
 
-/** Shapes of everything the API accepts from outside, checked at runtime. */
-
 export const loginSchema = z.object({
   email: z.string().trim().toLowerCase().max(254).pipe(z.email()),
   // bcrypt reads at most 72 bytes; a cap also keeps hashing cost bounded.
@@ -21,7 +19,6 @@ export const createSendSchema = z.object({
     .transform((note) => note || null),
 });
 
-/** The hosted rating page's form: one "stars" field and zero or more "tags" fields. */
 export const ratingFormSchema = z.object({
   stars: z.coerce.number().int().min(1).max(MAX_STARS),
   tags: z
@@ -32,5 +29,4 @@ export const ratingFormSchema = z.object({
     ),
 });
 
-/** The first problem as one sentence, for a 400 response. */
 export const firstIssue = (error: z.ZodError) => error.issues[0]?.message ?? "Invalid request.";

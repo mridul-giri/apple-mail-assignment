@@ -7,14 +7,12 @@ import { resolveSend } from "./resolve";
 
 export type SendWithProduct = Prisma.SendModel & { product: Prisma.ProductModel };
 
-/** What a token turned out to be. `rejected` says why it cannot count, if it cannot. */
 export interface Identified {
   payload: TokenPayload | null;
   send: SendWithProduct | null;
   rejected: "bad_token" | "unknown_send" | "expired" | "wrong_endpoint" | "bad_form" | null;
 }
 
-/** Verifies the signature, then looks the send up. Allowed kinds depend on the endpoint. */
 export async function identify(token: string, allowedKinds: EventKind[]): Promise<Identified> {
   const payload = verifyToken(token, config.tokenSecret);
   if (!payload) return { payload: null, send: null, rejected: "bad_token" };

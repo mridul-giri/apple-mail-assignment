@@ -12,7 +12,6 @@ export const mailConfigured = () => config.resendApiKey !== null;
 
 const resend = axios.create({ baseURL: "https://api.resend.com", timeout: 15_000 });
 
-/** Sends one email through Resend's HTTP API and returns the provider's message id. */
 export async function sendMail(mail: OutgoingMail): Promise<string> {
   try {
     const { data } = await resend.post<{ id?: string }>(

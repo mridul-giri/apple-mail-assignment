@@ -1,6 +1,7 @@
 import {
   buildExperimentEmail,
   buildReviewEmail,
+  formatSelection,
   MAX_STARS,
   signToken,
   type BuiltEmail,
@@ -40,5 +41,11 @@ export function emailForSend(send: SendWithProduct, options = { live: true }): B
     productImageUrl: send.product.imageUrl,
     starLinks: perStar((stars) => `${config.publicApiUrl}/r/${token("link", stars)}`),
     openPixelUrl: beacon("open", "0"),
+    beacons: {
+      interactiveProbe: beacon("probe", "interactive"),
+      stars: perStar((stars) => beacon("star", stars)),
+      confirm: (stars, tagMask) => beacon("confirm", formatSelection(stars, tagMask)),
+      decoy: beacon("decoy", "0"),
+    },
   });
 }

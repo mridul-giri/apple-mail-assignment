@@ -42,7 +42,7 @@ apps/
     src/schemas.ts      zod schemas for every request body the API accepts
     src/routes/         one router per file: paths, body parsers and middleware only, no logic
     src/controllers/    the request handlers, one file per router, same file names:
-      beacon.ts         GET /b/<token>.gif: store the raw request, return the pixel (green for the tick probe)
+      beacon.ts         GET /b/<token>.gif: store the raw request, return the pixel ("Rating saved" image for a counted confirm)
       rating-page.ts    GET and POST /r/<token>: the hosted rating page
       auth.ts           login, logout, session check
       sends.ts          products, create a send, list sends, send detail, email preview
@@ -55,6 +55,7 @@ apps/
                         httpOnly cookie, requireSession middleware)
     src/mail/           send.ts (Resend)
     src/pages/          rating-html.ts (HTML of the hosted page)
+    src/assets/         saved.png (the "Rating saved" receipt image)
   web/                  Next.js dashboard
     next.config.ts      forwards /api/* to the Express API, so the browser uses one origin
     src/app/            page.tsx renders the dashboard; globals.css holds the colour tokens
@@ -71,7 +72,8 @@ packages/
     src/resolver.ts     raw events -> review, verdicts and status
     src/selection.ts    stars and tags, and their "stars-mask" encoding
     src/via.ts          proxy classification from user agent and IP
-    src/email.ts        the review email HTML and text
+    src/email.ts        the review email HTML and text: fallback links plus the interactive block
+    src/email-interactive.ts  the interactive block: hidden inputs, labels, CSS rules and beacons
     src/experiment-email.ts  the experiment email: open pixel, star beacons, decoy, probes
     src/types.ts        shapes shared by the API and the dashboard
 docker-compose.yml      Postgres only

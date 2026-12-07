@@ -27,7 +27,6 @@ export async function ensureSeedUser(): Promise<void> {
   console.log(`seed user ${existing ? "password updated" : "created"}: ${email}`);
 }
 
-/** The user's id when the email and password match; otherwise null. */
 export async function verifyLogin(email: string, password: string): Promise<string | null> {
   const user = await prisma.user.findUnique({ where: { email } });
   const matches = await bcrypt.compare(password, user?.passwordHash ?? DUMMY_HASH);

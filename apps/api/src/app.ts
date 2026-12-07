@@ -8,7 +8,6 @@ import { ratingPageRouter } from "./routes/rating-page";
 import { sendsRouter } from "./routes/sends";
 import { streamRouter } from "./routes/stream";
 
-/** Builds the Express app without listening, so tests can mount it directly. */
 export function createApp() {
   const app = express();
   app.disable("x-powered-by");
@@ -16,11 +15,9 @@ export function createApp() {
   app.set("etag", false);
   app.set("trust proxy", config.trustProxy);
 
-  // Public: reached by mail clients, image proxies and shoppers.
   app.use(beaconRouter);
   app.use(ratingPageRouter);
 
-  // Dashboard API. Everything after requireSession needs the password cookie.
   app.use("/api", healthRouter, authRouter);
   app.use("/api", requireSession, sendsRouter, streamRouter);
 

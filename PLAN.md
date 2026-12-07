@@ -2,7 +2,7 @@
 
 Source brief: `../Take-home - In-inbox review collection for Apple Mail.pdf` (dated Dec 4, 2026, due within 7 days, ~8 hours budgeted).
 
-Status: **version 1 deployed and tested in Gmail web and the Gmail app.** Version 2 has started: the experiment email (2.1) is built and waits for its real-device runs (D67). Still owed from version 1: `TRUST_PROXY=2` on Railway and the saved log excerpts (1.11).
+Status: **version 1 deployed and tested in Gmail web and the Gmail app.** Version 2: the experiment email (2.1) is deployed and round 1 of its runs started 8 Dec 2026 (D67); the interactive email (2.2 to 2.4) is built and checked locally, not yet in Apple Mail. Still owed from version 1: `TRUST_PROXY=2` on Railway and the saved log excerpts (1.11).
 
 ## Rules
 
@@ -119,6 +119,11 @@ Status: **version 1 deployed and tested in Gmail web and the Gmail app.** Versio
 | D73 | Log evidence is exported, not hand-copied: `bun run evidence <sendId>` prints a send's raw events with verdicts as a markdown table; the output is kept in `docs/evidence/`, one file per test condition | Built in 2.5; also finishes 1.11 for the Gmail sends |
 | D74 | The author records the screen during the round 2 taps on both devices, dashboard beside the mail client | The Apple Mail timings for 3.4 (D24) then need no second device session |
 | D75 | `GLOSSARY.md` holds the project's terms. "Prefetch" means any request made without the shopper's action, whoever made it; `via` says who. The clients are "Apple Mail" (macOS) and "Mail on iOS" | |
+| D76 | The interactive email (2.2 to 2.4) is built while round 1 of the experiment runs, on the expected behaviour; the experiment logs then confirm it or trigger D70 or D71 | Changes the order in D68, at the author's request: without the interactive email nothing can be tested end to end, and the deadline is 11 Dec |
+| D77 | The confirm beacon is answered with a "Rating saved" image (560x88 PNG, `apps/api/src/assets/saved.png`) only after the resolver ran and the stored review is exactly that choice; in every other case it gets the transparent pixel. In the thank-you state the image covers the text "Saving your rating... If this message stays, use the link below", and a "Change it on the web" link to the hosted page sits under it | Builds D35. A confirm that a resolver rule drops, a forged one, or one whose request never arrives leaves the "Saving" text visible. Known limits: the image is a CSS background, so a screen reader reads only the text under it; and a cached answer would show "saved" without a request (D71) |
+| D78 | The review email carries both versions: the fallback links are visible by default and the interactive block is hidden by an inline style; only the style sheet's capability-switch rule swaps them. The style sheet is about 11,600 characters (the 40 confirm rules) | A client that drops the style sheet shows the links. Gmail is reported to drop a style block over 8,192 characters, which would keep Gmail on the links; to be confirmed in the Gmail retest, not relied on |
+| D79 | The review email starts with a hidden preview line ("How was your <product>? Tap a star to rate it.") and declares `color-scheme: light` | Seen 8 Dec 2026: Apple Mail's message list shows the first text in the HTML, which was the fallback block's |
+| D80 | Outlook on Windows (the Word engine) never receives the interactive parts: the style sheet, the hidden inputs and the interactive block sit between `<!--[if !mso]><!-->` and `<!--<![endif]-->`, and an `[if mso]` wrapper table fixes the card at 420 px. Both emails do this. Other Outlook clients (Outlook.com, new Outlook, the mobile apps) get whatever the capability switch gives them, to be found by test | Word ignores `display:none` on some elements and draws inputs as text boxes, so hiding by style is not enough there. Not yet tested in any Outlook client. Outlook link scanning needs nothing new: a GET of a star link is a `link` event and never counts (D16) |
 
 ## Versions
 
@@ -147,16 +152,16 @@ The whole pipeline with the link-based email, deployed publicly, tested in Gmail
 | # | Feature | Done when |
 |---|---|---|
 | 2.1 (built; runs pending) | Experiment email and the test matrix (D33, D66, D67, D69) | Logs answer whether Apple fetches conditional images without a tap, whether the capability switch works, whether a repeated URL reaches the server, and whether a beacon's image can be shown |
-| 2.2 | Interactive email: stars, tags, confirm, thank-you, capability switch between interactive and fallback (D15) | Works in Apple Mail on macOS and iOS; Gmail still shows links |
-| 2.3 | Per-star beacons, 40 confirm rules, decoy | Each tap and the confirm appear as raw events |
-| 2.4 | Receipt-proving thank-you (D35) | With remote images blocked, the shopper sees the link, not the tick |
+| 2.2 (built; Apple Mail test pending) | Interactive email: stars, tags, confirm, thank-you, capability switch between interactive and fallback (D15) | Works in Apple Mail on macOS and iOS; Gmail still shows links |
+| 2.3 (built; Apple Mail test pending) | Per-star beacons, 40 confirm rules, decoy | Each tap and the confirm appear as raw events. Checked locally in Chromium 8 Dec 2026: open, probe, star 3, star 4, confirm 4-5 counted; replay is a duplicate; a forged confirm gets the transparent pixel |
+| 2.4 (built; Apple Mail test pending) | Receipt-proving thank-you (D35, D77) | With remote images blocked, the shopper sees the link, not the tick |
 | 2.5 | Caching evidence: 3, then 5, then 3 again; same star twice; confirm, reopen, change | Log excerpts saved; `via` rule for Apple written from observed requests |
 
 ### Version 3: other clients and remaining functionality
 
 | # | Feature | Done when |
 |---|---|---|
-| 3.1 | Outlook and any other clients tested; fallback fixes | Test-table rows for each |
+| 3.1 (Outlook markup built, D80; tests pending) | Outlook and any other clients tested; fallback fixes | Test-table rows for each |
 | 3.2 | Rate limiting per IP and per send; token expiry | A flood is throttled and logged |
 | 3.3 | Written-review experiment in Apple Mail | Result documented, whatever it is |
 | 3.4 | Timing measurements per client (D24) | Test table complete |
@@ -168,6 +173,8 @@ The whole pipeline with the link-based email, deployed publicly, tested in Gmail
 - Stored IPs before D65 (raw events up to id 11) are the Railway edge server; the client is in `headers.x-real-ip`. Say so next to any log excerpt from that period.
 - A Google robot (real IP 172.253.234.223, user agent "Windows, Chrome 157") fetched a star link 10 ms after the shopper's submit (raw event 11). It is logged as `link`, evidence only, which shows why a GET never counts. `via` says `direct`; with real IPs since D65, Google ranges could be classified later.
 - A bot fetched the open pixel 3 s after send (fake 2015 Edge user agent). `via` classifies it as `direct`; consider an `unknown`/scanner class when the Apple rule is written (2.5).
+- Experiment result, macOS Apple Mail, Mail Privacy Protection on, send ORD-534172 (8 Dec 2026, raw events 16 to 20). Unopened for 65 minutes: no request at all, so prefetching is not yet shown either way (the overnight sends decide). On opening: `open` and `probe interactive` only; no star or decoy during a minute without taps. Tap 3, 5: both arrived. Tap 3 again: no request. Close, reopen, tap 3: no request, and no second `open` either, so Apple Mail reused every image after a reopen despite `no-store`. `probe tick` arrived and the box turned green (D35 works). Every request came through Apple's proxy (user agent exactly `Mozilla/5.0`, IP 104.28.37.204). Consequence: D71's caching branch applies; the dashboard mark is still to build. Still to check: the same after quitting Mail, and with protection off.
+- iCloud Mail on the web in Chrome rendered the newest message without a click (send ORD-535911, raw events 14 and 15, `direct`, Chrome user agent) and ran the interactive version.
 
 ## Deliverables checklist
 

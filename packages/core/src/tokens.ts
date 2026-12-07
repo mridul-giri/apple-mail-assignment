@@ -50,7 +50,6 @@ export function signToken(payload: TokenPayload, secret: string): string {
   return `${body}.${signature(body, secret).toString("base64url")}`;
 }
 
-/** Returns the payload when the token is well formed and the signature matches; otherwise null. */
 export function verifyToken(token: string, secret: string): TokenPayload | null {
   const parts = token.split(".");
   if (parts.length !== 4) return null;
@@ -63,7 +62,6 @@ export function verifyToken(token: string, secret: string): TokenPayload | null 
   return { sendId, kind, value };
 }
 
-/** Tokens stop being accepted this long after the email was sent. */
 export const TOKEN_TTL_DAYS = 30;
 
 export function isExpired(sentAt: Date, now: Date = new Date()): boolean {

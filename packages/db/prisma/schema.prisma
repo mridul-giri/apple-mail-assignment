@@ -16,7 +16,6 @@ model User {
   createdAt    DateTime @default(now())
 }
 
-/// A made-up product that a review email can be sent for.
 model Product {
   id       String @id
   name     String
@@ -74,7 +73,6 @@ model Review {
   tags          String[]
   /// "email" (confirm beacon) or "page" (hosted page submit).
   source        String
-  /// The raw event this review was resolved from.
   sourceEventId Int
   confirmedAt   DateTime
   updatedAt     DateTime @updatedAt

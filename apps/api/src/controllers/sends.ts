@@ -11,18 +11,15 @@ type SendRequest = Request<{ id: string }>;
 
 const include = { product: true, events: true, review: true } as const;
 
-/** GET /api/products: the made-up products, for the send form. */
 export async function listProducts(_req: Request, res: Response): Promise<void> {
   res.json(await prisma.product.findMany({ orderBy: { name: "asc" } }));
 }
 
-/** GET /api/sends: the 100 newest sends, newest first. */
 export async function listSends(_req: Request, res: Response): Promise<void> {
   const sends = await prisma.send.findMany({ include, orderBy: { createdAt: "desc" }, take: 100 });
   res.json(sends.map(toSummary));
 }
 
-/** GET /api/sends/<id>: one send with every raw event and its verdict. */
 export async function getSend(req: SendRequest, res: Response): Promise<void> {
   const send = await prisma.send.findUnique({ where: { id: req.params.id }, include });
   if (!send) res.status(404).json({ error: "No such send." });
@@ -36,7 +33,6 @@ export async function previewSendEmail(req: SendRequest, res: Response): Promise
   else res.type("html").send(emailForSend(send, { live: false }).html);
 }
 
-/** POST /api/sends: creates a send with a made-up order and emails the review request. */
 export async function createSend(req: Request, res: Response): Promise<void> {
   const input = createSendSchema.safeParse(req.body);
   if (!input.success) {

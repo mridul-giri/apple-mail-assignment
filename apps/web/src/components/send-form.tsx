@@ -3,7 +3,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { api, type ProductView, type SendSummary, type SendTemplate } from "@/lib/api";
 
-/** Address, sample product, which email and an optional test note; one click sends it. */
 export function SendForm({ onSent }: { onSent: (send: SendSummary) => void }) {
   const [products, setProducts] = useState<ProductView[]>([]);
   const [email, setEmail] = useState("");

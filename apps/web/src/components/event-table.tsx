@@ -11,7 +11,6 @@ const VERDICT: Record<Verdict, { label: string; style: string }> = {
   ignored_conflict: { label: "Ignored: conflicting confirms", style: "text-bad" },
 };
 
-/** Raw events, newest first, each with the resolver's verdict. */
 export function EventTable({ events }: { events: EventView[] }) {
   if (events.length === 0) {
     return <p className="text-sm text-muted">No requests received yet.</p>;

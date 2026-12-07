@@ -27,7 +27,6 @@ export type TokenKind = Exclude<EventKind, "submit">;
 
 export type Via = "apple_proxy" | "google_proxy" | "direct" | "unknown";
 
-/** Why the resolver did or did not count an event. */
 export type Verdict =
   | "counted" // this event is the review
   | "duplicate" // repeats the counted choice; changes nothing

@@ -4,7 +4,6 @@ import { resolve, type ResolverEvent } from "./resolver";
 const T0 = Date.parse("2026-12-06T10:00:00Z");
 let nextId = 1;
 
-/** Builds an event `atMs` milliseconds after T0. */
 function event(kind: string, value: string, atMs: number, extra: Partial<ResolverEvent> = {}): ResolverEvent {
   return { id: nextId++, receivedAt: new Date(T0 + atMs), kind, value, rejected: null, via: "direct", ...extra };
 }

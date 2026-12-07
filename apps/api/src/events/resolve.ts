@@ -1,4 +1,4 @@
-import { resolve } from "@repo/core";
+import { parseSelection, resolve } from "@repo/core";
 import { prisma } from "@repo/db";
 
 /**
@@ -28,4 +28,16 @@ export async function resolveSend(sendId: string): Promise<void> {
       update: review,
     });
   });
+}
+
+/** True when the send's stored review is exactly this "stars-mask" choice. */
+export async function reviewIs(sendId: string, value: string): Promise<boolean> {
+  const choice = parseSelection(value);
+  const review = await prisma.review.findUnique({ where: { sendId } });
+  return (
+    choice !== null &&
+    review !== null &&
+    review.stars === choice.stars &&
+    review.tags.join("|") === choice.tags.join("|")
+  );
 }

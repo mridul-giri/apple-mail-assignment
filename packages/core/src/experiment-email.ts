@@ -1,4 +1,4 @@
-import type { BuiltEmail } from "./email";
+import { NOT_OUTLOOK_END, NOT_OUTLOOK_START, type BuiltEmail } from "./email";
 import { escapeHtml } from "./html";
 import { MAX_STARS } from "./selection";
 
@@ -43,7 +43,7 @@ export function buildExperimentEmail(input: ExperimentEmailInput): BuiltEmail {
     `#x-cap:checked ~ .x-interactive{display:block !important;background-image:${url(input.interactiveProbeUrl)};background-repeat:no-repeat;}`,
     ...stars.flatMap(({ n, address }) => [
       `#x-s${n}:checked ~ .x-interactive .x-b${n}{background-image:${url(address)};}`,
-      `#x-s${n}:checked ~ .x-interactive .x-l${n}{background-color:#1a1a1a;color:#ffffff;}`,
+      `#x-s${n}:checked ~ .x-interactive .x-l${n}{background-color:#1a1a1a !important;color:#ffffff !important;}`,
       `#x-s${n}:checked ~ .x-interactive .x-p${n}{display:inline !important;}`,
     ]),
     `#x-never:checked ~ .x-interactive .x-bd{background-image:${url(input.decoyUrl)};}`,
@@ -78,18 +78,23 @@ export function buildExperimentEmail(input: ExperimentEmailInput): BuiltEmail {
 <meta name="color-scheme" content="light">
 <meta name="supported-color-schemes" content="light">
 <title>Beacon experiment: ${label}</title>
+${NOT_OUTLOOK_START}
 <style>
 ${css}
 </style>
+${NOT_OUTLOOK_END}
 </head>
 <body style="margin:0;padding:0;background:#ffffff;">
 <div style="${FONT}max-width:420px;margin:0 auto;padding:20px 16px;font-size:15px;line-height:22px;color:#1a1a1a;">
   <p style="margin:0 0 4px;font-size:18px;line-height:24px;font-weight:600;">Beacon experiment</p>
   <p style="margin:0 0 16px;color:#555555;">${label}</p>
+  ${NOT_OUTLOOK_START}
   ${inputs}
+  ${NOT_OUTLOOK_END}
   <div class="x-fallback" style="padding:12px;border:1px solid #b7791f;border-radius:8px;">
     <strong>Version shown: FALLBACK.</strong> This mail client did not run the interactive CSS. There is nothing to tap.
   </div>
+  ${NOT_OUTLOOK_START}
   <div class="x-interactive" style="${HIDDEN}">
     <p style="margin:0 0 12px;padding:12px;border:1px solid #2e9e5b;border-radius:8px;"><strong>Version shown: INTERACTIVE.</strong></p>
     <ol style="margin:0 0 16px;padding:0 0 0 20px;">
@@ -104,6 +109,7 @@ ${css}
     <div class="x-box" style="padding:16px 12px;border:1px solid #1a1a1a;border-radius:8px;">This box turns green when the image has loaded.</div>
     ${holders}
   </div>
+  ${NOT_OUTLOOK_END}
 </div>
 <img src="${escapeHtml(input.openPixelUrl)}" width="1" height="1" alt="" style="display:block;border:0;">
 </body>

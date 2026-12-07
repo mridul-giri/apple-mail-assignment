@@ -43,7 +43,6 @@ function readCookie(req: Request): string | undefined {
     ?.slice(COOKIE.length + 1);
 }
 
-/** True when the request carries a token we signed that has not expired. */
 export function hasSession(req: Request): boolean {
   const token = readCookie(req);
   if (!token) return false;
@@ -56,7 +55,6 @@ export function hasSession(req: Request): boolean {
   }
 }
 
-/** Middleware for the dashboard API: 401 unless the request has a valid token. */
 export function requireSession(req: Request, res: Response, next: NextFunction): void {
   if (hasSession(req)) next();
   else res.status(401).json({ error: "Sign in first." });
