@@ -78,6 +78,12 @@ export interface EventView {
 
 export interface SendDetail extends SendSummary {
   events: EventView[];
+  /**
+   * True when the shopper confirmed more than one choice inside the email.
+   * Apple Mail reuses an image it has loaded before, so a return to an earlier
+   * choice sends no request and the review may be one step behind.
+   */
+  changedInEmail: boolean;
 }
 
 export interface ProductView {

@@ -44,6 +44,13 @@ export function SendDetail({ send }: { send: Detail }) {
               Confirmed {formatDateTime(review.confirmedAt)} from the {review.source === "page" ? "hosted page" : "email"},
               raw event #{review.sourceEventId}
             </p>
+            {send.changedInEmail && (
+              <p className="mt-2 text-sm">
+                The shopper changed this rating inside the email. Apple Mail reuses images it has already loaded, so
+                if they went back to an earlier choice, that request never arrived and this review may be one step
+                behind.
+              </p>
+            )}
           </div>
         ) : (
           <p className="text-sm text-muted">

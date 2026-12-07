@@ -57,5 +57,6 @@ export function toDetail(send: SendRow): SendDetail {
       ip: event.ip,
       userAgent: event.userAgent,
     }));
-  return { ...toSummary(send), events };
+  const changedInEmail = events.some((event) => event.kind === "confirm" && event.verdict === "superseded");
+  return { ...toSummary(send), events, changedInEmail };
 }
