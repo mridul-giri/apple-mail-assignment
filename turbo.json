@@ -5,7 +5,11 @@
   "tasks": {
     "generate": { "cache": false },
     "dev": { "dependsOn": ["^generate"], "cache": false, "persistent": true },
-    "build": { "dependsOn": ["^generate", "^build"], "outputs": [".next/**", "!.next/cache/**"] },
+    "build": {
+      "dependsOn": ["^generate", "^build"],
+      "env": ["API_URL", "SEED_USER_EMAIL", "SEED_USER_PASSWORD"],
+      "outputs": [".next/**", "!.next/cache/**"]
+    },
     "typecheck": { "dependsOn": ["^generate"] },
     "lint": {},
     "test": { "dependsOn": ["^generate"] }
