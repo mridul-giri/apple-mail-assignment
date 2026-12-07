@@ -43,6 +43,14 @@ describe("tokens", () => {
     expect(() => signToken({ sendId: "has.dot", kind: "open", value: "0" }, SECRET)).toThrow();
   });
 
+  it("signs the two probes and no other probe value", () => {
+    for (const value of ["interactive", "tick"]) {
+      const token = signToken({ sendId: SEND, kind: "probe", value }, SECRET);
+      expect(verifyToken(token, SECRET)).toEqual({ sendId: SEND, kind: "probe", value });
+    }
+    expect(() => signToken({ sendId: SEND, kind: "probe", value: "4-0" }, SECRET)).toThrow();
+  });
+
   it("expires 30 days after the send", () => {
     const sentAt = new Date("2026-01-01T00:00:00Z");
     expect(isExpired(sentAt, new Date("2026-01-30T00:00:00Z"))).toBe(false);

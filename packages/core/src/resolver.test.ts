@@ -19,12 +19,18 @@ describe("resolver", () => {
     expect(resolve([])).toMatchObject({ review: null, status: "sent" });
   });
 
-  it("never turns opens, star taps or link opens into a review", () => {
-    const events = [event("open", "0", 0), event("star", "5", 1000), event("link", "5", 5000)];
+  it("never turns opens, star taps, link opens or probes into a review", () => {
+    const events = [
+      event("open", "0", 0),
+      event("star", "5", 1000),
+      event("link", "5", 5000),
+      event("probe", "interactive", 6000),
+      event("probe", "tick", 9000),
+    ];
     const result = resolve(events);
     expect(result.review).toBeNull();
     expect(result.status).toBe("opened");
-    expect(verdictsOf(events)).toEqual(["logged", "logged", "logged"]);
+    expect(verdictsOf(events)).toEqual(events.map(() => "logged"));
   });
 
   it("creates the review from a page submit", () => {

@@ -8,3 +8,4 @@ export * from "./via";
 export * from "./resolver";
 export * from "./html";
 export * from "./email";
+export * from "./experiment-email";

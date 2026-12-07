@@ -6,8 +6,21 @@
  * - decoy:   a beacon in a CSS rule that can never match; only a scanner fetches it
  * - link:    a fallback star link was opened (evidence only)
  * - submit:  the hosted rating page was submitted (stars + tags)
+ * - probe:   reports what the mail client did, not what the shopper chose (evidence only)
  */
-export type EventKind = "open" | "star" | "confirm" | "decoy" | "link" | "submit";
+export type EventKind = "open" | "star" | "confirm" | "decoy" | "link" | "submit" | "probe";
+
+/**
+ * What a probe reports.
+ * - interactive: the capability switch revealed the interactive block
+ * - tick:        the beacon whose response is shown as a visible image was fetched
+ */
+export const PROBES = ["interactive", "tick"] as const;
+export type Probe = (typeof PROBES)[number];
+
+/** Which email a send carries. An experiment send has no confirm beacons, so it never gets a review. */
+export const SEND_TEMPLATES = ["review", "experiment"] as const;
+export type SendTemplate = (typeof SEND_TEMPLATES)[number];
 
 /** Kinds that can appear in a signed URL. A submit is a form POST, never a URL. */
 export type TokenKind = Exclude<EventKind, "submit">;
@@ -39,6 +52,7 @@ export interface SendSummary {
   recipientEmail: string;
   orderId: string;
   note: string | null;
+  template: SendTemplate;
   product: { id: string; name: string };
   createdAt: string;
   status: SendStatus;

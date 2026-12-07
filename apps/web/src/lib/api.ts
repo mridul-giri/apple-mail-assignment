@@ -1,7 +1,16 @@
 import axios from "axios";
-import type { ProductView, SendDetail, SendSummary } from "@repo/core";
+import type { ProductView, SendDetail, SendSummary, SendTemplate } from "@repo/core";
 
-export type { EventView, ProductView, ReviewView, SendDetail, SendStatus, SendSummary, Verdict } from "@repo/core";
+export type {
+  EventView,
+  ProductView,
+  ReviewView,
+  SendDetail,
+  SendStatus,
+  SendSummary,
+  SendTemplate,
+  Verdict,
+} from "@repo/core";
 
 /** Thrown for any non-2xx answer; `status` 401 means the session is missing or over. */
 export class ApiError extends Error {
@@ -36,6 +45,6 @@ export const api = {
   products: () => request<ProductView[]>("GET", "/products"),
   sends: () => request<SendSummary[]>("GET", "/sends"),
   send: (id: string) => request<SendDetail>("GET", `/sends/${encodeURIComponent(id)}`),
-  createSend: (input: { email: string; productId: string; note: string }) =>
+  createSend: (input: { email: string; productId: string; template: SendTemplate; note: string }) =>
     request<SendSummary>("POST", "/sends", input),
 };

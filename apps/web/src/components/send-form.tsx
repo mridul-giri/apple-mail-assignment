@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { api, type ProductView, type SendSummary } from "@/lib/api";
+import { api, type ProductView, type SendSummary, type SendTemplate } from "@/lib/api";
 
-/** Address, sample product and an optional test note; one click sends the email. */
+/** Address, sample product, which email and an optional test note; one click sends it. */
 export function SendForm({ onSent }: { onSent: (send: SendSummary) => void }) {
   const [products, setProducts] = useState<ProductView[]>([]);
   const [email, setEmail] = useState("");
   const [productId, setProductId] = useState("");
+  const [template, setTemplate] = useState<SendTemplate>("review");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -27,7 +28,7 @@ export function SendForm({ onSent }: { onSent: (send: SendSummary) => void }) {
     setBusy(true);
     setError(null);
     try {
-      onSent(await api.createSend({ email, productId, note }));
+      onSent(await api.createSend({ email, productId, template, note }));
       setEmail("");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not send.");
@@ -39,7 +40,7 @@ export function SendForm({ onSent }: { onSent: (send: SendSummary) => void }) {
   return (
     <form onSubmit={submit} className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4">
       <h2 className="font-semibold">Send a review email</h2>
-      <div className="grid gap-3 sm:grid-cols-[2fr_1.5fr_2fr_auto] sm:items-end">
+      <div className="grid gap-3 sm:grid-cols-[2fr_1.5fr_1.2fr_2fr_auto] sm:items-end">
         <label className="flex flex-col gap-1 text-sm font-medium">
           Recipient
           <input
@@ -59,6 +60,17 @@ export function SendForm({ onSent }: { onSent: (send: SendSummary) => void }) {
                 {product.name}
               </option>
             ))}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1 text-sm font-medium">
+          Email
+          <select
+            value={template}
+            onChange={(event) => setTemplate(event.target.value as SendTemplate)}
+            className="field"
+          >
+            <option value="review">Review email</option>
+            <option value="experiment">Experiment email</option>
           </select>
         </label>
         <label className="flex flex-col gap-1 text-sm font-medium">

@@ -2,7 +2,7 @@
 
 Source brief: `../Take-home - In-inbox review collection for Apple Mail.pdf` (dated Dec 4, 2026, due within 7 days, ~8 hours budgeted).
 
-Status: **version 1 built and checked locally** (features 1.1 to 1.9). Deploy and real Gmail tests (1.10, 1.11) are next.
+Status: **version 1 deployed and tested in Gmail web and the Gmail app.** Version 2 has started: the experiment email (2.1) is built and waits for its real-device runs (D67). Still owed from version 1: `TRUST_PROXY=2` on Railway and the saved log excerpts (1.11).
 
 ## Rules
 
@@ -84,7 +84,7 @@ Status: **version 1 built and checked locally** (features 1.1 to 1.9). Deploy an
 | D38 | The author creates the Resend, Neon, Railway, Vercel and GitHub accounts. Keys live in a local `.env`; the repo ships `.env.example` | |
 | D39 | The author requests a Zaymo or Mailmodo sample email for write-up question 6. If none arrives: "didn't get to it" plus a guess labelled as a guess | |
 | D40 | The 100,000-email and Klaviyo questions are answered in the write-up only | Klaviyo outline to be checked against its current documentation |
-| D41 | Final documents: `README.md`, `WRITEUP.md`, `PLAN.md` | |
+| D41 | Final documents: `README.md`, `WRITEUP.md`, `PLAN.md`, `GLOSSARY.md` (D75) | |
 | D42 | The author commits a whole version at a time, so each version is built completely before stopping | Replaces "commit after each feature" in D29; the assistant still never runs git commands |
 | D43 | The hosted rating page is served by the Express API (`GET` and `POST /r/<token>`), not by the Next.js app | Changes D9. The raw event then holds the shopper's real IP and user agent, not those of a web server in between |
 | D44 | URLs: beacon `GET /b/<token>.gif`, rating page `/r/<token>`. Token is `sendId.kind.value.signature`; the signature is the first 16 bytes of the HMAC-SHA256, base64url | Expiry is checked against the send's creation time in the database, so it is not in the token |
@@ -108,6 +108,17 @@ Status: **version 1 built and checked locally** (features 1.1 to 1.9). Deploy an
 | D62 | The login form is pre-filled with the seed admin user everywhere, also on the deployed site, not only under `next dev`. The web build reads `SEED_USER_EMAIL` and `SEED_USER_PASSWORD` and writes them into the page | Chosen by the author so reviewers can test with one click. Changes the pre-fill part of D61. Known cost, to state in the write-up: anyone with the web URL can sign in and send email through the Resend domain, which the brief's "so strangers can't send email" asks to prevent. Rate limiting (3.2) and a sending cap reduce the damage |
 | D63 | The API deploys to Railway alone, from the monorepo, as a Docker image (`apps/api/Dockerfile`, built from the repo root). Railway settings, set in its UI: variable `RAILWAY_DOCKERFILE_PATH=apps/api/Dockerfile`, pre-deploy `bun run db:deploy` (migrate deploy, then the idempotent product seed), health check `/api/health`, watch paths `apps/api/**`, `packages/**`, `package.json`, `bun.lock`. The web app is not in the image | A Dockerfile pins Node 24 and Bun 1.4.5 exactly, and builds only the API, not the Next.js app. Copying only the API and the packages it imports does what `turbo prune` would. The server still runs TypeScript through tsx, with no build step. No `railway.json`: Railway deprecated config-as-code, and new services cannot opt in |
 | D64 | The turbo `build` task declares `env: API_URL, SEED_USER_EMAIL, SEED_USER_PASSWORD` | Turborepo 2 runs tasks in strict env mode: a variable not declared there never reaches `next build` on a host without a `.env` file. Without it the deployed login form was empty and `/api` was forwarded to localhost. Declaring them also puts them in the cache hash, so a changed value causes a fresh build |
+| D65 | On Railway `TRUST_PROXY=2` | Observed 7 Dec 2026: `x-forwarded-for` is `client, CDN77 edge` and `x-real-ip` is the client. With 1, every stored IP was the edge server (152.233.x / 89.222.x, CDN77/Datacamp). With 2, Express takes the entry before the edge; a client-forged `x-forwarded-for` lands further left and is ignored (tested). Rows stored before the change keep the edge IP (raw events are never edited); their true client is in `headers.x-real-ip` |
+| D66 | The experiment email (2.1) answers four things in one send: prefetching (open pixel, five star beacons, decoy), the capability switch of D15 (a visible "interactive" or "fallback" marker), caching (tap 3, 5, 3, reopen, tap 3) and whether a beacon's response can be shown as a visible image (D35). It is a second template on the send form, kept in the repo so reviewers can rerun it | Extends D33. Turns three assumptions (D15, D17, D35) into log lines before the 40 confirm rules are written |
+| D67 | Experiment protocol. Mailbox A is only in Apple Mail on the Mac, mailbox B only in Mail on iOS. Round 1, Mail Privacy Protection on: two sends per device, test note set; one is left unopened for an hour, the other overnight. Round 2, protection off: one fresh send per device. On opening: wait a minute without tapping, tap 3, 5, 3, close, reopen, tap 3, then tap "Load the image". A protection-on run is conclusive only when Apple's proxy fetched the open pixel before the email was opened and the star beacons and decoy were not fetched; nothing fetched at all is inconclusive, which is what the overnight send is for | Both devices prefetch through the same proxy with the same user agent, so a send must be reachable by one device in one setting. Six sends in total |
+| D68 | For version 2 only: feature 2.1 is built, committed and deployed alone, and its experiment is run, before 2.2 to 2.5 are built as one block | Amends D42 and rule 4. The interactive email depends on what the experiment finds, and the experiment needs the deployed API with `TRUST_PROXY=2` (D65) so the logs hold the real proxy IPs |
+| D69 | New event kind `probe`, value `interactive` (the capability switch revealed the interactive block) or `tick` (the visible-image beacon was fetched). Evidence only: the resolver never counts it. `Send.template` is `review` or `experiment`; the experiment email has no confirm beacons, so an experiment send cannot produce a review. A valid, stored `probe:tick` request is answered with a 1x1 opaque green GIF, not the transparent pixel. The real review email keeps `probe:interactive` (built in 2.2) | Adds to D45. The test table's "interactive or fallback" column then comes from logs, not from what was seen on screen. The dashboard preview points every beacon at `about:blank`, not only the open pixel (D48) |
+| D70 | If the experiment shows Apple fetching star beacons or the decoy without a tap, building stops and the confirm step is redesigned. Candidate: the Confirm button becomes 40 CSS-switched links to the hosted page with stars and tags pre-filled | Not built unless the logs force it: it breaks "without leaving the inbox". The hole it would close: a proxy that prefetched all 40 confirm URLs could answer the real confirm from its cache |
+| D71 | If the experiment shows a repeated beacon URL answered from cache after reopening the email, the gap in D17 (confirm 4, reopen, 5, reopen, 4 leaves 5) is accepted and documented with its log excerpt, and the dashboard marks a review whose send has an earlier confirm with the same value. If the repeat reaches the server, the gap note in D17 is deleted | CSS cannot make a URL unique per tap. The "Change your rating" link to the hosted page always works |
+| D72 | The Apple `via` rule stays based on the user agent, confirmed against the experiment logs; the owner of the observed IPs (whois) is quoted in the write-up. Apple's published relay IP list is not loaded into the app | Refines D19 and D50. `via` is evidence only: no resolver rule decides on it, so a wrong label cannot create or drop a review |
+| D73 | Log evidence is exported, not hand-copied: `bun run evidence <sendId>` prints a send's raw events with verdicts as a markdown table; the output is kept in `docs/evidence/`, one file per test condition | Built in 2.5; also finishes 1.11 for the Gmail sends |
+| D74 | The author records the screen during the round 2 taps on both devices, dashboard beside the mail client | The Apple Mail timings for 3.4 (D24) then need no second device session |
+| D75 | `GLOSSARY.md` holds the project's terms. "Prefetch" means any request made without the shopper's action, whoever made it; `via` says who. The clients are "Apple Mail" (macOS) and "Mail on iOS" | |
 
 ## Versions
 
@@ -124,18 +135,18 @@ The whole pipeline with the link-based email, deployed publicly, tested in Gmail
 | 1.3 ✅ | Token signing and verification in `packages/core`, with unit tests | Tampered, expired and malformed tokens are rejected in tests |
 | 1.4 ✅ | Beacon endpoint: verify, store raw event with `via` classification, return the GIF with cache headers; open pixel | A curl request produces a raw event row and a 43-byte GIF |
 | 1.5 ✅ | Resolver with all four rules and per-event verdicts, with unit tests | Tests cover replay, conflicting confirms, decoy burst, latest-wins |
-| 1.6 (built, not yet sent for real) | Link-based email template and sending through Resend | An email with five signed star links arrives in Gmail. Checked so far only through the preview: no Resend key yet |
+| 1.6 ✅ | Link-based email template and sending through Resend | An email with five signed star links arrives in Gmail. Checked 7 Dec 2026: delivered (first to Spam) |
 | 1.7 ✅ | Hosted rating page: GET logs "link opened", Submit POST creates the confirm event | Opening a link alone creates no review; Submit does |
 | 1.8 ✅ | Password login and the send form (address, product, test note) | Unauthenticated requests to send are refused |
 | 1.9 ✅ | Sends list with status, raw events, verdicts and resolved review, live through Server-Sent Events | A new event appears without a refresh |
-| 1.10 | Deploy: API, web, Neon; domain and DNS for Resend | A send from the public UI to Gmail is rated and shows in the UI |
-| 1.11 | Gmail evidence: web and app tests, Google image proxy log lines | Test-table rows and log excerpts saved |
+| 1.10 ✅ | Deploy: API, web, Neon; domain and DNS for Resend | A send from the public UI to Gmail is rated and shows in the UI. Checked 7 Dec 2026: API on Railway (D63), web on Vercel, Neon; send ORD-530620 rated 4 stars live |
+| 1.11 (both tests passed; excerpts to save) | Gmail evidence: web and app tests, Google image proxy log lines | Test-table rows and log excerpts saved. Passed 7 Dec 2026: Gmail web, Chrome on macOS (google_proxy open, bot open, link, counted submit); Gmail app, Android (link, superseded, counted, duplicate submit; no open: images not shown). Remaining: set `TRUST_PROXY=2` on Railway (D65), then save the excerpts |
 
 ### Version 2: Apple Mail
 
 | # | Feature | Done when |
 |---|---|---|
-| 2.1 | Prefetch experiment email and the test matrix (D33) | Logs answer whether Apple fetches conditional images without a tap |
+| 2.1 (built; runs pending) | Experiment email and the test matrix (D33, D66, D67, D69) | Logs answer whether Apple fetches conditional images without a tap, whether the capability switch works, whether a repeated URL reaches the server, and whether a beacon's image can be shown |
 | 2.2 | Interactive email: stars, tags, confirm, thank-you, capability switch between interactive and fallback (D15) | Works in Apple Mail on macOS and iOS; Gmail still shows links |
 | 2.3 | Per-star beacons, 40 confirm rules, decoy | Each tap and the confirm appear as raw events |
 | 2.4 | Receipt-proving thank-you (D35) | With remote images blocked, the shopper sees the link, not the tick |
@@ -154,8 +165,9 @@ The whole pipeline with the link-based email, deployed publicly, tested in Gmail
 
 ## Open questions
 
-- Sending domain name (needed at feature 1.10, not before).
-- Features 1.10 (deploy) and 1.11 (Gmail tests) are waiting on the author's Resend, Neon, Railway and Vercel accounts.
+- Stored IPs before D65 (raw events up to id 11) are the Railway edge server; the client is in `headers.x-real-ip`. Say so next to any log excerpt from that period.
+- A Google robot (real IP 172.253.234.223, user agent "Windows, Chrome 157") fetched a star link 10 ms after the shopper's submit (raw event 11). It is logged as `link`, evidence only, which shows why a GET never counts. `via` says `direct`; with real IPs since D65, Google ranges could be classified later.
+- A bot fetched the open pixel 3 s after send (fake 2015 Edge user agent). `via` classifies it as `direct`; consider an `unknown`/scanner class when the Apple rule is written (2.5).
 
 ## Deliverables checklist
 

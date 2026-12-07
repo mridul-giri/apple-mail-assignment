@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { MAX_STARS, TAGS } from "@repo/core";
+import { MAX_STARS, SEND_TEMPLATES, TAGS } from "@repo/core";
 
 /** Shapes of everything the API accepts from outside, checked at runtime. */
 
@@ -12,6 +12,7 @@ export const loginSchema = z.object({
 export const createSendSchema = z.object({
   email: z.string().trim().max(254).pipe(z.email("Enter a valid email address.")),
   productId: z.string().min(1, "Pick a product."),
+  template: z.enum(SEND_TEMPLATES).default("review"),
   note: z
     .string()
     .trim()

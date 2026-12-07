@@ -29,11 +29,11 @@ export async function getSend(req: SendRequest, res: Response): Promise<void> {
   else res.json(toDetail(send));
 }
 
-/** GET /api/sends/<id>/email: the HTML that was (or would be) emailed, with the open pixel disabled. */
+/** GET /api/sends/<id>/email: the HTML that was (or would be) emailed, with every beacon disabled. */
 export async function previewSendEmail(req: SendRequest, res: Response): Promise<void> {
   const send = await prisma.send.findUnique({ where: { id: req.params.id }, include });
   if (!send) res.status(404).send("No such send.");
-  else res.type("html").send(emailForSend(send, { openPixel: false }).html);
+  else res.type("html").send(emailForSend(send, { live: false }).html);
 }
 
 /** POST /api/sends: creates a send with a made-up order and emails the review request. */
@@ -43,7 +43,7 @@ export async function createSend(req: Request, res: Response): Promise<void> {
     res.status(400).json({ error: firstIssue(input.error) });
     return;
   }
-  const { email, productId, note } = input.data;
+  const { email, productId, template, note } = input.data;
   if (!(await prisma.product.findUnique({ where: { id: productId } }))) {
     res.status(400).json({ error: "Pick a product." });
     return;
@@ -56,6 +56,7 @@ export async function createSend(req: Request, res: Response): Promise<void> {
       recipientEmail: email,
       productId,
       orderId: `ORD-${randomInt(100000, 999999)}`,
+      template,
       note,
     },
     include,

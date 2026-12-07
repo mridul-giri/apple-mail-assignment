@@ -31,6 +31,8 @@ model Send {
   recipientEmail String
   orderId        String
   note           String?
+  /// Which email was sent: "review" or "experiment".
+  template       String     @default("review")
   /// Message id returned by the mail provider; null when the email was not sent.
   providerId     String?
   mailError      String?

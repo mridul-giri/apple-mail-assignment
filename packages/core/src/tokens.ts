@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { parseSelection } from "./selection";
-import type { TokenKind } from "./types";
+import { PROBES, type TokenKind } from "./types";
 
 /**
  * A token is "sendId.kind.value.signature".
@@ -30,6 +30,8 @@ function isValidValue(kind: string, value: string): kind is TokenKind {
       return /^[1-5]$/.test(value);
     case "confirm":
       return parseSelection(value) !== null;
+    case "probe":
+      return (PROBES as readonly string[]).includes(value);
     default:
       return false;
   }

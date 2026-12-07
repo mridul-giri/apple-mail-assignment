@@ -11,7 +11,7 @@ export function SendDetail({ send }: { send: Detail }) {
         <div>
           <h2 className="font-semibold">{send.recipientEmail}</h2>
           <p className="text-sm text-muted">
-            {send.product.name} · {send.orderId} · sent {formatDateTime(send.createdAt)}
+            {send.template === "experiment" ? "Experiment email" : send.product.name} · {send.orderId} · sent {formatDateTime(send.createdAt)}
           </p>
           {send.note && <p className="text-sm text-muted">Note: {send.note}</p>}
         </div>
@@ -46,7 +46,11 @@ export function SendDetail({ send }: { send: Detail }) {
             </p>
           </div>
         ) : (
-          <p className="text-sm text-muted">No review yet. Opens and link clicks alone never create one.</p>
+          <p className="text-sm text-muted">
+            {send.template === "experiment"
+              ? "An experiment email has no confirm step, so it never produces a review."
+              : "No review yet. Opens and link clicks alone never create one."}
+          </p>
         )}
       </div>
 

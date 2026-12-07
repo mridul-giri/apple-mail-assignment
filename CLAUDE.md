@@ -20,6 +20,7 @@ A take-home prototype: a shopper rates a product inside an email, and every rati
 | File | Read it when |
 |---|---|
 | `PLAN.md` | Before starting any feature: the decision record (D1 onwards), the feature list for each version with "done when" checks, and open questions. Mark a feature done there when it is finished |
+| `GLOSSARY.md` | Before naming anything or writing docs: the project's terms (send, raw event, review, beacon, probe, prefetch and so on) and the words to avoid |
 | `apps/web/AGENTS.md` | Before writing any Next.js code: this Next.js version differs from older ones, and its docs ship in `apps/web/node_modules/next/dist/docs/` |
 | `README.md` | Not written yet (feature 3.5): how to run, send and deploy |
 | `WRITEUP.md` | Not written yet (feature 3.5): data-flow diagram, event model, resolver logic, answers to the brief's 8 questions, test table, log excerpts |
@@ -41,7 +42,7 @@ apps/
     src/schemas.ts      zod schemas for every request body the API accepts
     src/routes/         one router per file: paths, body parsers and middleware only, no logic
     src/controllers/    the request handlers, one file per router, same file names:
-      beacon.ts         GET /b/<token>.gif: store the raw request, return the pixel
+      beacon.ts         GET /b/<token>.gif: store the raw request, return the pixel (green for the tick probe)
       rating-page.ts    GET and POST /r/<token>: the hosted rating page
       auth.ts           login, logout, session check
       sends.ts          products, create a send, list sends, send detail, email preview
@@ -49,7 +50,7 @@ apps/
       health.ts
     src/events/         record.ts (verify token, store raw event), resolve.ts (run the
                         resolver and store the review), bus.ts (change notifications)
-    src/sends/          email.ts (signed URLs for a send), view.ts (shapes for the dashboard)
+    src/sends/          email.ts (signed URLs for a send, review or experiment template), view.ts (shapes for the dashboard)
     src/auth/           users.ts (seed user at startup, bcrypt login check), session.ts (JWT in an
                         httpOnly cookie, requireSession middleware)
     src/mail/           send.ts (Resend)
@@ -61,7 +62,7 @@ apps/
     src/lib/            api.ts (typed axios helpers), format.ts
 packages/
   db/                   Prisma schema, migrations, seed and the shared database client
-    prisma/schema.prisma   User, Product, Send, RawEvent (append-only), Review
+    prisma/schema.prisma   User, Product, Send (template: review or experiment), RawEvent (append-only), Review
     prisma/seed.ts         three made-up products
     prisma.config.ts       loads the root .env for the Prisma CLI
     src/index.ts           exports `prisma` (the one client) and `Prisma` (types); src/generated is git-ignored
@@ -71,6 +72,7 @@ packages/
     src/selection.ts    stars and tags, and their "stars-mask" encoding
     src/via.ts          proxy classification from user agent and IP
     src/email.ts        the review email HTML and text
+    src/experiment-email.ts  the experiment email: open pixel, star beacons, decoy, probes
     src/types.ts        shapes shared by the API and the dashboard
 docker-compose.yml      Postgres only
 apps/api/Dockerfile     image for the API alone; build from the repo root: docker build -f apps/api/Dockerfile .

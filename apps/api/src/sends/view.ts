@@ -29,6 +29,7 @@ export function toSummary(send: SendRow): SendSummary {
     recipientEmail: send.recipientEmail,
     orderId: send.orderId,
     note: send.note,
+    template: send.template === "experiment" ? "experiment" : "review",
     product: { id: send.product.id, name: send.product.name },
     createdAt: send.createdAt.toISOString(),
     status: status === "sent" && !send.providerId ? "not_sent" : status,

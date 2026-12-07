@@ -5,20 +5,33 @@ import { afterEvent, identify, recordEvent } from "../events/record";
 const PIXEL = Buffer.from("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==", "base64");
 
 /**
+ * The same GIF made visible: its one pixel is opaque green. Sent only for the
+ * "tick" probe, where the email shows the response to the shopper.
+ */
+const GREEN_PIXEL = Buffer.from(PIXEL);
+GREEN_PIXEL.set([0x2e, 0x9e, 0x5b], 13); // palette entry 0
+GREEN_PIXEL[22] = 0; // graphic control flags: no transparent colour
+
+/**
  * GET /b/<token>.gif
  *
- * Verifies the token, stores the raw request, and always answers with the same
- * pixel, so the response never reveals whether a token was valid. The cache
- * headers ask proxies and clients not to keep it; the design does not rely on
- * them obeying.
+ * Verifies the token, stores the raw request, and answers with the same
+ * transparent pixel whether or not the token was valid. The one exception is
+ * the tick probe: a valid one that was stored gets the green pixel, so what the
+ * email shows is proof that the request arrived. The cache headers ask proxies
+ * and clients not to keep the image; the design does not rely on them obeying.
  */
 export async function serveBeacon(req: Request<{ file: string }>, res: Response): Promise<void> {
   const token = req.params.file.replace(/\.gif$/, "");
   let sendId: string | null = null;
+  let image = PIXEL;
   try {
-    const who = await identify(token, ["open", "star", "confirm", "decoy"]);
+    const who = await identify(token, ["open", "star", "confirm", "decoy", "probe"]);
     await recordEvent(req, who);
     sendId = who.send?.id ?? null;
+    if (!who.rejected && who.payload?.kind === "probe" && who.payload.value === "tick") {
+      image = GREEN_PIXEL;
+    }
   } catch (error) {
     console.error("beacon failed", error);
   }
@@ -27,12 +40,12 @@ export async function serveBeacon(req: Request<{ file: string }>, res: Response)
     .status(200)
     .set({
       "Content-Type": "image/gif",
-      "Content-Length": String(PIXEL.length),
+      "Content-Length": String(image.length),
       "Cache-Control": "no-store, private, max-age=0",
       Pragma: "no-cache",
       Expires: "0",
     })
-    .end(PIXEL);
+    .end(image);
 
   void afterEvent(sendId);
 }

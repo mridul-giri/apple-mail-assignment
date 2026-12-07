@@ -1,25 +1,44 @@
-import { buildReviewEmail, MAX_STARS, signToken, type BuiltEmail, type TokenKind } from "@repo/core";
+import {
+  buildExperimentEmail,
+  buildReviewEmail,
+  MAX_STARS,
+  signToken,
+  type BuiltEmail,
+  type TokenKind,
+} from "@repo/core";
 import { config } from "../config";
 import type { SendWithProduct } from "../events/record";
 
 /**
  * Builds the email for a send. Tokens are derived from the send id and the
  * secret alone, so the same send always produces the same email.
+ *
+ * With `live: false` (the dashboard preview) every beacon points nowhere, so
+ * looking at the preview is never logged as something the recipient did.
  */
-export function emailForSend(send: SendWithProduct, options = { openPixel: true }): BuiltEmail {
+export function emailForSend(send: SendWithProduct, options = { live: true }): BuiltEmail {
   const token = (kind: TokenKind, value: string) =>
     signToken({ sendId: send.id, kind, value }, config.tokenSecret);
-  const openPixelUrl = `${config.publicApiUrl}/b/${token("open", "0")}.gif`;
+  const beacon = (kind: TokenKind, value: string) =>
+    options.live ? `${config.publicApiUrl}/b/${token(kind, value)}.gif` : "about:blank";
+  const perStar = <T>(make: (stars: string) => T) =>
+    Array.from({ length: MAX_STARS }, (_, i) => make(String(i + 1)));
+
+  if (send.template === "experiment") {
+    return buildExperimentEmail({
+      label: send.note ?? send.orderId,
+      openPixelUrl: beacon("open", "0"),
+      starBeaconUrls: perStar((stars) => beacon("star", stars)),
+      decoyUrl: beacon("decoy", "0"),
+      interactiveProbeUrl: beacon("probe", "interactive"),
+      tickProbeUrl: beacon("probe", "tick"),
+    });
+  }
 
   return buildReviewEmail({
     productName: send.product.name,
     productImageUrl: send.product.imageUrl,
-    starLinks: Array.from(
-      { length: MAX_STARS },
-      (_, i) => `${config.publicApiUrl}/r/${token("link", String(i + 1))}`,
-    ),
-    // The dashboard preview points the pixel nowhere, so looking at the
-    // preview is never logged as the recipient opening the email.
-    openPixelUrl: options.openPixel ? openPixelUrl : "about:blank",
+    starLinks: perStar((stars) => `${config.publicApiUrl}/r/${token("link", stars)}`),
+    openPixelUrl: beacon("open", "0"),
   });
 }

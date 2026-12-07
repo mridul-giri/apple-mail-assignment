@@ -27,7 +27,7 @@ export function SendList({ sends, selectedId, onSelect }: Props) {
               <StatusBadge send={send} />
             </span>
             <span className="text-sm text-muted">
-              {send.product.name} · {formatDateTime(send.createdAt)}
+              {send.template === "experiment" ? "Experiment" : send.product.name} · {formatDateTime(send.createdAt)}
             </span>
             {send.note && <span className="text-sm text-muted">Note: {send.note}</span>}
             <span className="flex items-center justify-between gap-2 text-sm">
