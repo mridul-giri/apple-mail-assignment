@@ -1,0 +1,9 @@
+**/node_modules
+**/.next
+**/.turbo
+.git
+.playwright-mcp
+packages/db/src/generated
+.env
+.env.*
+!.env.example

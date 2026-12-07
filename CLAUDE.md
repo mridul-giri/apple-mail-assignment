@@ -73,6 +73,9 @@ packages/
     src/email.ts        the review email HTML and text
     src/types.ts        shapes shared by the API and the dashboard
 docker-compose.yml      Postgres only
+apps/api/Dockerfile     image for the API alone; build from the repo root: docker build -f apps/api/Dockerfile .
+apps/api/railway.json   Railway settings for the API (Dockerfile, watch paths, health check, pre-deploy)
+.dockerignore           keeps node_modules, .next and .env out of the image
 turbo.json              task pipeline; dev, build, typecheck and test generate the Prisma client first
 .env.example            every environment variable, with development defaults
 ```
@@ -88,6 +91,7 @@ Run from the repo root.
 | `bun install` | Install all workspaces |
 | `bun run db:up` | Start Postgres in Docker and wait until it is healthy |
 | `bun run db:setup` | Apply existing migrations, generate the client and seed the products (first run) |
+| `bun run db:deploy` | Apply migrations and seed the products, without generating (runs before each Railway deploy) |
 | `bun dev` | Start the API (port 3001) and the web app (port 3000) |
 | `bun run db:migrate` | Create and apply a Prisma migration in development, then regenerate the client |
 | `bun run db:seed` | Insert the three made-up products |

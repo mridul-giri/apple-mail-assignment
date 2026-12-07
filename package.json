@@ -19,7 +19,8 @@
     "db:generate": "bun run --filter @repo/db generate",
     "db:migrate": "bun run --filter @repo/db migrate",
     "db:seed": "bun run --filter @repo/db seed",
-    "db:setup": "bun run --filter @repo/db migrate:deploy && bun run db:generate && bun run db:seed"
+    "db:setup": "bun run --filter @repo/db migrate:deploy && bun run db:generate && bun run db:seed",
+    "db:deploy": "bun run --filter @repo/db migrate:deploy && bun run db:seed"
   },
   "devDependencies": {
     "turbo": "^2.11.13",
