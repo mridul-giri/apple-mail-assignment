@@ -11,6 +11,9 @@ export interface ExperimentEmailInput {
   decoyUrl: string;
   interactiveProbeUrl: string;
   tickProbeUrl: string;
+  /** Two beacons the server redirects to a one-time address, and two it answers with an error. */
+  redirectProbeUrls: string[];
+  errorProbeUrls: string[];
 }
 
 const FONT = "font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;";
@@ -30,6 +33,10 @@ const HIDDEN = "display:none;";
  *  - Tick probe: a beacon whose response (a green pixel) fills a visible box,
  *    to see whether a beacon's image can double as a receipt.
  *
+ *  - Redirect and error rows: two buttons each, to see whether a beacon that is
+ *    redirected, or one that gets an error, is requested again when its rule
+ *    matches a second time (an ordinary beacon is not).
+ *
  * Every input comes before the two blocks, because `~` only reaches later siblings.
  */
 export function buildExperimentEmail(input: ExperimentEmailInput): BuiltEmail {
@@ -37,6 +44,12 @@ export function buildExperimentEmail(input: ExperimentEmailInput): BuiltEmail {
   const label = escapeHtml(input.label);
   const url = (address: string) => `url('${escapeHtml(address)}')`;
   const stars = input.starBeaconUrls.map((address, index) => ({ n: index + 1, address }));
+
+  const pairs = [
+    { key: "r", title: "Redirect", urls: input.redirectProbeUrls },
+    { key: "e", title: "Error", urls: input.errorProbeUrls },
+  ];
+  const pairButtons = pairs.flatMap(({ key, urls }) => urls.map((address, i) => ({ id: `${key}${i + 1}`, address })));
 
   const css = [
     `#x-cap:checked ~ .x-fallback{display:none !important;}`,
@@ -46,6 +59,10 @@ export function buildExperimentEmail(input: ExperimentEmailInput): BuiltEmail {
       `#x-s${n}:checked ~ .x-interactive .x-l${n}{background-color:#1a1a1a !important;color:#ffffff !important;}`,
       `#x-s${n}:checked ~ .x-interactive .x-p${n}{display:inline !important;}`,
     ]),
+    ...pairButtons.flatMap(({ id, address }) => [
+      `#x-${id}:checked ~ .x-interactive .x-b${id}{background-image:${url(address)};}`,
+      `#x-${id}:checked ~ .x-interactive .x-l${id}{background-color:#1a1a1a !important;color:#ffffff !important;}`,
+    ]),
     `#x-never:checked ~ .x-interactive .x-bd{background-image:${url(input.decoyUrl)};}`,
     `#x-tick:checked ~ .x-interactive .x-box{background-image:${url(input.tickProbeUrl)};background-repeat:repeat;}`,
   ].join("\n");
@@ -53,6 +70,9 @@ export function buildExperimentEmail(input: ExperimentEmailInput): BuiltEmail {
   const inputs = [
     `<input type="checkbox" id="x-cap" checked style="${HIDDEN}">`,
     ...stars.map(({ n }) => `<input type="radio" name="x-star" id="x-s${n}" style="${HIDDEN}">`),
+    ...pairs.flatMap(({ key, urls }) =>
+      urls.map((_, i) => `<input type="radio" name="x-${key}" id="x-${key}${i + 1}" style="${HIDDEN}">`),
+    ),
     `<input type="checkbox" id="x-tick" style="${HIDDEN}">`,
     `<input type="checkbox" id="x-never" style="${HIDDEN}">`,
   ].join("\n  ");
@@ -66,7 +86,15 @@ export function buildExperimentEmail(input: ExperimentEmailInput): BuiltEmail {
     .map(({ n }) => `<span class="x-p${n}" style="${HIDDEN}">You picked ${n}.</span>`)
     .join("");
   const holder = "width:1px;height:1px;font-size:0;line-height:0;";
-  const holders = [...stars.map(({ n }) => `x-b${n}`), "x-bd"]
+  const pairRows = pairs
+    .map(
+      ({ key, title, urls }) =>
+        `<p style="margin:0 0 8px;"><span style="display:inline-block;min-width:76px;">${title}</span>${urls
+          .map((_, i) => `<label for="x-${key}${i + 1}" class="x-l${key}${i + 1}" style="${button}">${"AB"[i]}</label>`)
+          .join("")}</p>`,
+    )
+    .join("\n    ");
+  const holders = [...stars.map(({ n }) => `x-b${n}`), ...pairButtons.map(({ id }) => `x-b${id}`), "x-bd"]
     .map((name) => `<div class="${name}" style="${holder}"></div>`)
     .join("");
 
@@ -102,11 +130,14 @@ ${NOT_OUTLOOK_END}
       <li>Tap 3, then 5, then 3 again.</li>
       <li>Close this email, open it again, and tap 3.</li>
       <li>Tap &ldquo;Load the image&rdquo;.</li>
+      <li>In the Redirect row tap A, B, A. Do the same in the Error row.</li>
+      <li>Close this email, open it again, and tap A in both rows.</li>
     </ol>
     <p style="margin:0 0 8px;">${starLabels}</p>
     <p style="margin:0 0 20px;min-height:22px;color:#555555;">${picked}</p>
     <p style="margin:0 0 8px;"><label for="x-tick" style="${button}padding:10px 16px;">Load the image</label></p>
-    <div class="x-box" style="padding:16px 12px;border:1px solid #1a1a1a;border-radius:8px;">This box turns green when the image has loaded.</div>
+    <div class="x-box" style="margin:0 0 20px;padding:16px 12px;border:1px solid #1a1a1a;border-radius:8px;">This box turns green when the image has loaded.</div>
+    ${pairRows}
     ${holders}
   </div>
   ${NOT_OUTLOOK_END}

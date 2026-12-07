@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import type { Request, Response } from "express";
 import { afterEvent, identify, recordEvent } from "../events/record";
@@ -28,6 +29,8 @@ const SAVED: Image = {
   body: readFileSync(new URL("../assets/saved.png", import.meta.url)),
 };
 
+const NO_STORE = { "Cache-Control": "no-store, private, max-age=0", Pragma: "no-cache", Expires: "0" };
+
 /**
  * GET /b/<token>.gif
  *
@@ -40,7 +43,9 @@ const SAVED: Image = {
  *  - the experiment's tick probe gets a green pixel once it is stored.
  *
  * The cache headers ask proxies and clients not to keep the image; the design
- * does not rely on them obeying.
+ * does not rely on them obeying. Apple Mail does not obey (see PLAN.md), so the
+ * experiment email carries two probes that test other ways to be asked again:
+ * "redirect-N" is sent on to a one-time address, "error-N" gets no image.
  */
 export async function serveBeacon(req: Request<{ file: string }>, res: Response): Promise<void> {
   const token = req.params.file.replace(/\.gif$/, "");
@@ -55,6 +60,16 @@ export async function serveBeacon(req: Request<{ file: string }>, res: Response)
     if (!who.rejected && who.payload && sendId) {
       const { kind, value } = who.payload;
       if (kind === "probe" && value === "tick") image = GREEN_PIXEL;
+      if (kind === "probe" && value.startsWith("error-")) {
+        res.status(503).set(NO_STORE).end();
+        void afterEvent(sendId);
+        return;
+      }
+      if (kind === "probe" && value.startsWith("redirect-") && req.query.n === undefined) {
+        res.redirect(302, `${req.path}?n=${randomBytes(6).toString("base64url")}`);
+        void afterEvent(sendId);
+        return;
+      }
       if (kind === "confirm") {
         await afterEvent(sendId);
         resolved = true;
@@ -67,13 +82,7 @@ export async function serveBeacon(req: Request<{ file: string }>, res: Response)
 
   res
     .status(200)
-    .set({
-      "Content-Type": image.type,
-      "Content-Length": String(image.body.length),
-      "Cache-Control": "no-store, private, max-age=0",
-      Pragma: "no-cache",
-      Expires: "0",
-    })
+    .set({ ...NO_STORE, "Content-Type": image.type, "Content-Length": String(image.body.length) })
     .end(image.body);
 
   if (!resolved) void afterEvent(sendId);

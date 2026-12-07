@@ -45,12 +45,14 @@ apps/
       beacon.ts         GET /b/<token>.gif: store the raw request, return the pixel ("Rating saved" image for a counted confirm)
       rating-page.ts    GET and POST /r/<token>: the hosted rating page
       auth.ts           login, logout, session check
-      sends.ts          products, create a send, list sends, send detail, email preview
+      sends.ts          products, create a send, list sends, send detail, email preview, evidence export
       stream.ts         Server-Sent Events for the dashboard
       health.ts
     src/events/         record.ts (verify token, store raw event), resolve.ts (run the
                         resolver and store the review), bus.ts (change notifications)
-    src/sends/          email.ts (signed URLs for a send, review or experiment template), view.ts (shapes for the dashboard)
+    src/sends/          email.ts (signed URLs for a send, review or experiment template), view.ts (shapes for the
+                        dashboard), evidence.ts (a send's raw events as Markdown)
+    src/abuse/          rate-limit.ts (per-send and per-address limits on the public routes)
     src/auth/           users.ts (seed user at startup, bcrypt login check), session.ts (JWT in an
                         httpOnly cookie, requireSession middleware)
     src/mail/           send.ts (Resend)

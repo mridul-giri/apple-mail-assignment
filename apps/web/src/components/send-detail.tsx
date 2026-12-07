@@ -16,6 +16,9 @@ export function SendDetail({ send }: { send: Detail }) {
           {send.note && <p className="text-sm text-muted">Note: {send.note}</p>}
         </div>
         <div className="flex items-center gap-3">
+          <a href={`/api/sends/${send.id}/evidence`} target="_blank" rel="noreferrer" className="text-sm underline">
+            Evidence (Markdown)
+          </a>
           <a href={`/api/sends/${send.id}/email`} target="_blank" rel="noreferrer" className="text-sm underline">
             View email HTML
           </a>

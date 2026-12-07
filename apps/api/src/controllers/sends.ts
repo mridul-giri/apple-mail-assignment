@@ -5,6 +5,7 @@ import { publishChange } from "../events/bus";
 import { mailConfigured, sendMail } from "../mail/send";
 import { createSendSchema, firstIssue } from "../schemas";
 import { emailForSend } from "../sends/email";
+import { evidenceMarkdown } from "../sends/evidence";
 import { toDetail, toSummary } from "../sends/view";
 
 type SendRequest = Request<{ id: string }>;
@@ -31,6 +32,12 @@ export async function previewSendEmail(req: SendRequest, res: Response): Promise
   const send = await prisma.send.findUnique({ where: { id: req.params.id }, include });
   if (!send) res.status(404).send("No such send.");
   else res.type("html").send(emailForSend(send, { live: false }).html);
+}
+
+export async function getSendEvidence(req: SendRequest, res: Response): Promise<void> {
+  const send = await prisma.send.findUnique({ where: { id: req.params.id }, include });
+  if (!send) res.status(404).send("No such send.");
+  else res.type("text/markdown").send(evidenceMarkdown(toDetail(send)));
 }
 
 export async function createSend(req: Request, res: Response): Promise<void> {
