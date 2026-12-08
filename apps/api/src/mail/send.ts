@@ -22,9 +22,14 @@ const resend = axios.create({ baseURL: "https://api.resend.com", timeout: 15_000
 const smtp = () =>
   nodemailer.createTransport({
     host: "smtp.resend.com",
-    port: 465,
+    // Resend's alternative TLS port. Hosts such as Railway block the standard
+    // mail ports (25, 465, 587) on smaller plans, and a blocked port just hangs.
+    port: 2465,
     secure: true,
     auth: { user: "resend", pass: config.resendApiKey ?? "" },
+    connectionTimeout: 10_000,
+    greetingTimeout: 10_000,
+    socketTimeout: 20_000,
   });
 
 export async function sendMail(mail: OutgoingMail): Promise<string> {
