@@ -9,8 +9,17 @@ A shopper rates a product inside an email, without a web page. The server stores
 | Web UI                  | https://mail.mridulgiri.com                                                                                                       |
 | API and beacon endpoint | https://rating.mridulgiri.com (a beacon is `https://rating.mridulgiri.com/b/<token>.gif`)                                         |
 | Docs (the write-up)     | https://mail.mridulgiri.com/docs (no login)                                                                                       |
+| Walkthrough video       | https://www.loom.com/share/32c7e61d50684b57ab656aa814f09085 (Gmail, Apple Mail and Outlook on a Mac, then the Docs page)          |
 | Login                   | `admin@example.com` / `local-dev-password` (the login form already contains them: press **Sign in**)                              |
 | Raw events of one send  | Sign in, select the send, open **Evidence as Markdown**. Example: https://mail.mridulgiri.com/api/sends/1_YBLd5C1jTFM16I/evidence |
+
+## Walkthrough video
+
+[Inbox Review Prototype Dashboard Across Email Clients - Watch Video](https://www.loom.com/share/32c7e61d50684b57ab656aa814f09085)
+
+<a href="https://www.loom.com/share/32c7e61d50684b57ab656aa814f09085">
+  <img width="300" alt="Walkthrough video: the review email in Gmail, Apple Mail and Outlook" src="https://www.loom.com/v1/videos/32c7e61d50684b57ab656aa814f09085/thumbnail.gif">
+</a>
 
 This file tells you how to run, send and deploy. The write-up is the **Docs** tab of the web UI: the data flow, the event model, the resolver rules, the answers to the eight questions, the test table and the log excerpts, in that order. It needs no login. Locally it is at http://localhost:3000/docs.
 
