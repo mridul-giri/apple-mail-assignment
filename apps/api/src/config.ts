@@ -13,6 +13,7 @@ const envSchema = z.object({
   SEED_USER_PASSWORD: z.string().min(8, "use at least 8 characters").max(72),
   RESEND_API_KEY: z.string().optional(),
   MAIL_FROM: z.string().optional(),
+  MAIL_AMP: z.enum(["true", "false"]).default("false"),
   TRUST_PROXY: z.coerce.number().int().min(0).default(0),
   NODE_ENV: z.string().optional(),
 });
@@ -23,6 +24,7 @@ if (!parsed.success) {
   throw new Error(`Invalid environment variables:\n${problems.join("\n")}`);
 }
 const env = parsed.data;
+const mailFrom = env.MAIL_FROM || "Reviews <onboarding@resend.dev>";
 
 export const config = {
   port: env.API_PORT ?? env.PORT ?? 3001,
@@ -33,7 +35,11 @@ export const config = {
   seedUser: { email: env.SEED_USER_EMAIL, password: env.SEED_USER_PASSWORD },
   /** Without a key, sends are created but no email leaves; the preview still works. */
   resendApiKey: env.RESEND_API_KEY || null,
-  mailFrom: env.MAIL_FROM || "Reviews <onboarding@resend.dev>",
+  mailFrom,
+  /** The bare address inside MAIL_FROM, lower case. AMP form requests must name it. */
+  mailFromAddress: (/<([^>]+)>/.exec(mailFrom)?.[1] ?? mailFrom).trim().toLowerCase(),
+  /** Adds the AMP version to review emails and sends through SMTP, which can carry it. */
+  mailAmp: env.MAIL_AMP === "true",
   /** Number of reverse proxies in front of the API, so req.ip is the real client. */
   trustProxy: env.TRUST_PROXY,
   production: env.NODE_ENV === "production",

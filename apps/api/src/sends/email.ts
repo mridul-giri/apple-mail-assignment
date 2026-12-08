@@ -1,4 +1,5 @@
 import {
+  buildAmpEmail,
   buildExperimentEmail,
   buildReviewEmail,
   formatSelection,
@@ -41,10 +42,11 @@ export function emailForSend(send: SendWithProduct, options = { live: true }): B
     });
   }
 
-  return buildReviewEmail({
+  const starLinks = perStar((stars) => `${config.publicApiUrl}/r/${token("link", stars)}`);
+  const email = buildReviewEmail({
     productName: send.product.name,
     productImageUrl: send.product.imageUrl,
-    starLinks: perStar((stars) => `${config.publicApiUrl}/r/${token("link", stars)}`),
+    starLinks,
     openPixelUrl: beacon("open", "0"),
     beacons: {
       interactiveProbe: beacon("probe", "interactive"),
@@ -53,4 +55,16 @@ export function emailForSend(send: SendWithProduct, options = { live: true }): B
       decoy: beacon("decoy", "0"),
     },
   });
+  if (!config.mailAmp) return email;
+  return {
+    ...email,
+    amp: buildAmpEmail({
+      productName: send.product.name,
+      productImageUrl: send.product.imageUrl,
+      formUrl: `${config.publicApiUrl}/amp/${token("amp", "0")}`,
+      starLinks,
+      openPixelUrl: beacon("open", "0"),
+      ampProbeUrl: beacon("probe", "amp"),
+    }),
+  };
 }

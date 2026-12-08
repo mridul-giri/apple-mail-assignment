@@ -1,6 +1,7 @@
 import express, { type NextFunction, type Request, type Response } from "express";
 import { requireSession } from "./auth/session";
 import { config } from "./config";
+import { ampRouter } from "./routes/amp";
 import { authRouter } from "./routes/auth";
 import { beaconRouter } from "./routes/beacon";
 import { healthRouter } from "./routes/health";
@@ -17,6 +18,7 @@ export function createApp() {
 
   app.use(beaconRouter);
   app.use(ratingPageRouter);
+  app.use(ampRouter);
 
   app.use("/api", healthRouter, authRouter);
   app.use("/api", requireSession, sendsRouter, streamRouter);

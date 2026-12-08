@@ -24,6 +24,7 @@ function isValidValue(kind: string, value: string): kind is TokenKind {
   switch (kind) {
     case "open":
     case "decoy":
+    case "amp":
       return value === "0";
     case "star":
     case "link":

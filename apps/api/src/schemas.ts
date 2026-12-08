@@ -29,4 +29,7 @@ export const ratingFormSchema = z.object({
     ),
 });
 
+/** AMP for Email, CORS version 1: the sender's address arrives as a query parameter. */
+export const ampQuerySchema = z.object({ __amp_source_origin: z.string().max(254) });
+
 export const firstIssue = (error: z.ZodError) => error.issues[0]?.message ?? "Invalid request.";

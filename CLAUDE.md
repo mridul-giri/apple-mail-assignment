@@ -29,7 +29,7 @@ The brief itself is `../Take-home - In-inbox review collection for Apple Mail.pd
 
 ## Stack
 
-Turborepo, Bun (package manager and script runner only), Node.js 24 or later, TypeScript, Express 5, Next.js 16, Prisma 7, Postgres (Docker in development, port 5432), zod, bcrypt, jsonwebtoken, axios, Vitest.
+Turborepo, Bun (package manager and script runner only), Node.js 24 or later, TypeScript, Express 5, Next.js 16, Prisma 7, Postgres (Docker in development, port 5432), zod, bcrypt, jsonwebtoken, axios, nodemailer, Vitest.
 
 ## Project structure
 
@@ -44,6 +44,7 @@ apps/
     src/controllers/    the request handlers, one file per router, same file names:
       beacon.ts         GET /b/<token>.gif: store the raw request, return the pixel (a confirm is redirected, then gets the "Rating saved" receipt)
       rating-page.ts    GET and POST /r/<token>: the hosted rating page
+      amp.ts            POST /amp/<token>: the form of the email's AMP version (stored as a confirm)
       auth.ts           login, logout, session check
       sends.ts          products, create a send, list sends, send detail, email preview, evidence export
       stream.ts         Server-Sent Events for the dashboard
@@ -55,7 +56,7 @@ apps/
     src/abuse/          rate-limit.ts (per-send and per-address limits on the public routes)
     src/auth/           users.ts (seed user at startup, bcrypt login check), session.ts (JWT in an
                         httpOnly cookie, requireSession middleware)
-    src/mail/           send.ts (Resend)
+    src/mail/           send.ts (Resend: HTTP API, or its SMTP relay when the message has an AMP part)
     src/pages/          rating-html.ts (HTML of the hosted page)
     src/assets/         saved.png (the "Rating saved" receipt image)
   web/                  Next.js dashboard
@@ -76,6 +77,7 @@ packages/
     src/via.ts          proxy classification from user agent and IP
     src/email.ts        the review email HTML and text: fallback links plus the interactive block
     src/email-interactive.ts  the interactive block: hidden inputs, labels, CSS rules and beacons
+    src/amp-email.ts    the AMP version of the review email: a real form, for Gmail
     src/experiment-email.ts  the experiment email: open pixel, star beacons, decoy, probes
     src/types.ts        shapes shared by the API and the dashboard
 docker-compose.yml      Postgres only

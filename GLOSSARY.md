@@ -45,6 +45,9 @@ _Avoid_: Client detection, targeting
 **Interactive version**:
 The form of the email in which the **Shopper** rates without leaving the inbox.
 
+**AMP version**:
+The form of the email, shown only by clients that support AMP for Email, in which the **Shopper** rates with a real form the mail client sends.
+
 **Fallback version**:
 The form of the email in which each star is a link to the **Hosted rating page**.
 
@@ -58,7 +61,7 @@ _Avoid_: Landing page, form page
 The **Shopper** picking a number of stars in the **Interactive version**. Evidence only; it is not a rating until a **Confirm**.
 
 **Confirm**:
-The **Shopper** stating in the **Interactive version** that the chosen stars and tags are final.
+The **Shopper** stating inside the email, in the **Interactive version** or the **AMP version**, that the chosen stars and tags are final.
 
 **Receipt**:
 The "Rating saved" image the email shows after a **Confirm**. The server sends it only when the stored **Review** is exactly what was confirmed.

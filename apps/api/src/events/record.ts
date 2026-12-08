@@ -10,7 +10,7 @@ export type SendWithProduct = Prisma.SendModel & { product: Prisma.ProductModel 
 export interface Identified {
   payload: TokenPayload | null;
   send: SendWithProduct | null;
-  rejected: "bad_token" | "unknown_send" | "expired" | "wrong_endpoint" | "bad_form" | null;
+  rejected: "bad_token" | "unknown_send" | "expired" | "wrong_endpoint" | "bad_form" | "bad_sender" | null;
 }
 
 export async function identify(token: string, allowedKinds: EventKind[]): Promise<Identified> {

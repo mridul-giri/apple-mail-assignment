@@ -9,3 +9,4 @@ export * from "./html";
 export * from "./email";
 export * from "./email-interactive";
 export * from "./experiment-email";
+export * from "./amp-email";

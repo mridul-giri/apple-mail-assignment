@@ -7,9 +7,10 @@
  * - link:    a fallback star link was opened (evidence only)
  * - submit:  the hosted rating page was submitted (stars + tags)
  * - receipt: the second step of a confirm: the "Rating saved" image was fetched (evidence only)
+ * - amp:     the address the AMP version's form is sent to; a valid submission is stored as a confirm
  * - probe:   reports what the mail client did, not what the shopper chose (evidence only)
  */
-export type EventKind = "open" | "star" | "confirm" | "decoy" | "link" | "submit" | "probe" | "receipt";
+export type EventKind = "open" | "star" | "confirm" | "decoy" | "link" | "submit" | "probe" | "receipt" | "amp";
 
 /**
  * What a probe reports.
@@ -20,6 +21,7 @@ export type EventKind = "open" | "star" | "confirm" | "decoy" | "link" | "submit
  * - focus:       written-review test: the text field was tapped
  * - typed:       written-review test: the text field is no longer empty
  * - form:        written-review test: the form around the text field was sent; the text is in the request's query
+ * - amp:         the AMP version of the email was rendered
  */
 export const PROBES = [
   "interactive",
@@ -31,6 +33,7 @@ export const PROBES = [
   "focus",
   "typed",
   "form",
+  "amp",
 ] as const;
 export type Probe = (typeof PROBES)[number];
 

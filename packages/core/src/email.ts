@@ -15,6 +15,8 @@ export interface BuiltEmail {
   subject: string;
   html: string;
   text: string;
+  /** The AMP version, when the sender is set up to send one. */
+  amp?: string;
 }
 
 const FONT = "font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;";
