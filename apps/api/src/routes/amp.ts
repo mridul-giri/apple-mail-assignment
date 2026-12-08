@@ -4,4 +4,4 @@ import { submitAmpRating } from "../controllers/amp";
 
 export const ampRouter = Router();
 
-ampRouter.post("/amp/:token", rateLimit, express.urlencoded({ extended: false, limit: "2kb" }), submitAmpRating);
+ampRouter.post("/amp/:token", rateLimit, express.urlencoded({ extended: false, limit: "8kb" }), submitAmpRating);

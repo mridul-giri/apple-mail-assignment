@@ -61,6 +61,8 @@ model RawEvent {
   headers    Json
   /// Derived from user agent and IP: apple_proxy, google_proxy, direct, unknown.
   via        String
+  /// Words the shopper typed, exactly as the form sent them. Only the AMP form has a text field.
+  comment    String?
 
   @@index([sendId, receivedAt])
 }
@@ -71,6 +73,8 @@ model Review {
   sendId        String   @id
   stars         Int
   tags          String[]
+  /// The written part, copied by the resolver from the winning raw event.
+  comment       String?
   /// "email" (confirm beacon) or "page" (hosted page submit).
   source        String
   sourceEventId Int

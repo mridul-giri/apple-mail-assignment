@@ -60,6 +60,8 @@ export type SendStatus = "not_sent" | "sent" | "opened" | "rated";
 export interface ReviewView {
   stars: number;
   tags: string[];
+  /** Words the shopper typed, or null. Shopper-written text: always escape it. */
+  comment: string | null;
   source: "email" | "page";
   sourceEventId: number;
   confirmedAt: string;

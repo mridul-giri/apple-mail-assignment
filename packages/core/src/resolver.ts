@@ -26,11 +26,14 @@ export interface ResolverEvent {
   value: string | null;
   rejected: string | null;
   via: string;
+  /** Words typed with the choice, when the form had a text field. */
+  comment?: string | null;
 }
 
 export interface ResolvedReview {
   stars: number;
   tags: string[];
+  comment: string | null;
   source: "email" | "page";
   sourceEventId: number;
   confirmedAt: Date;
@@ -99,10 +102,24 @@ export function resolve(input: ResolverEvent[]): Resolution {
   return { review, verdicts, status, openedByProxyOnly };
 }
 
+const same = (a: ResolverEvent, b: ResolverEvent) =>
+  a.value === b.value && (a.comment ?? "") === (b.comment ?? "");
+
+function toReview(winner: ResolverEvent): ResolvedReview {
+  return {
+    ...parseSelection(winner.value!)!,
+    comment: winner.comment || null,
+    source: winner.kind === "submit" ? "page" : "email",
+    sourceEventId: winner.id,
+    confirmedAt: winner.receivedAt,
+  };
+}
+
 /**
  * The latest choice wins. When the same choice arrives several times in a row
  * at the end, the first of that run is the review, so a replayed or repeated
- * request leaves the stored review exactly as it was.
+ * request leaves the stored review exactly as it was. "Same" means the same
+ * stars, tags and written words: new words with the same stars are a change.
  */
 function pickWinner(
   choices: ResolverEvent[],
@@ -112,7 +129,7 @@ function pickWinner(
   if (!last) return null;
 
   let winnerIndex = choices.length - 1;
-  while (winnerIndex > 0 && choices[winnerIndex - 1]!.value === last.value) winnerIndex--;
+  while (winnerIndex > 0 && same(choices[winnerIndex - 1]!, last)) winnerIndex--;
 
   choices.forEach((event, index) => {
     if (index < winnerIndex) verdicts.set(event.id, "superseded");
@@ -120,12 +137,5 @@ function pickWinner(
     else verdicts.set(event.id, "duplicate");
   });
 
-  const winner = choices[winnerIndex]!;
-  const selection = parseSelection(winner.value!)!;
-  return {
-    ...selection,
-    source: winner.kind === "submit" ? "page" : "email",
-    sourceEventId: winner.id,
-    confirmedAt: winner.receivedAt,
-  };
+  return toReview(choices[winnerIndex]!);
 }

@@ -29,6 +29,16 @@ export const ratingFormSchema = z.object({
     ),
 });
 
+/** The AMP version's form: the rating plus an optional written part. */
+export const ampFormSchema = ratingFormSchema.extend({
+  comment: z
+    .string()
+    .trim()
+    .max(500)
+    .optional()
+    .transform((comment) => comment || null),
+});
+
 /** AMP for Email, CORS version 1: the sender's address arrives as a query parameter. */
 export const ampQuerySchema = z.object({ __amp_source_origin: z.string().max(254) });
 

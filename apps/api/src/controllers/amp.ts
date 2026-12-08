@@ -3,7 +3,7 @@ import { formatSelection, parseSelection, tagMask } from "@repo/core";
 import { config } from "../config";
 import { afterEvent, identify, recordEvent } from "../events/record";
 import { reviewIs } from "../events/resolve";
-import { ampQuerySchema, ratingFormSchema } from "../schemas";
+import { ampFormSchema, ampQuerySchema } from "../schemas";
 
 /**
  * The CORS rules of AMP for Email. The mail client (not the shopper's browser)
@@ -33,15 +33,15 @@ function corsHeaders(req: Request): Record<string, string> | null {
  * POST /amp/<token>: the shopper pressed Submit in the AMP version of the email.
  *
  * The signed token proves which send this is for. The choice is stored as a raw
- * "confirm" event and the resolver decides the review, exactly as for the CSS
- * version. The answer is JSON for the email's thank-you state, and says "saved"
+ * "confirm" event, with any written words beside it, and the resolver decides
+ * the review, exactly as for the CSS version. The answer is JSON for the email's thank-you state, and says "saved"
  * only when the stored review is this choice. A mail client does not follow
  * redirects here, so there is no second step.
  */
 export async function submitAmpRating(req: Request<{ token: string }>, res: Response): Promise<void> {
   const who = await identify(req.params.token, ["amp"]);
   const cors = corsHeaders(req);
-  const form = ratingFormSchema.safeParse(req.body ?? {});
+  const form = ampFormSchema.safeParse(req.body ?? {});
   const rejected = who.rejected ?? (cors ? null : "bad_sender") ?? (form.success ? null : "bad_form");
   res.set({ "Cache-Control": "no-store, private, max-age=0", ...cors });
 
@@ -53,9 +53,11 @@ export async function submitAmpRating(req: Request<{ token: string }>, res: Resp
   }
 
   const value = formatSelection(form.data.stars, tagMask(form.data.tags));
-  await recordEvent(req, who, { kind: "confirm", value });
+  await recordEvent(req, who, { kind: "confirm", value, comment: form.data.comment });
   await afterEvent(who.send!.id);
 
   const saved = await reviewIs(who.send!.id, value);
-  res.status(saved ? 200 : 409).json({ saved, stars: parseSelection(value)!.stars });
+  res
+    .status(saved ? 200 : 409)
+    .json({ saved, stars: parseSelection(value)!.stars, commented: form.data.comment !== null });
 }

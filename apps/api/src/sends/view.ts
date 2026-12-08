@@ -12,6 +12,7 @@ function reviewView(review: Prisma.ReviewModel | null): ReviewView | null {
   return {
     stars: review.stars,
     tags: review.tags,
+    comment: review.comment,
     source: review.source === "page" ? "page" : "email",
     sourceEventId: review.sourceEventId,
     confirmedAt: review.confirmedAt.toISOString(),
@@ -57,9 +58,10 @@ export function toDetail(send: SendRow): SendDetail {
       ip: event.ip,
       userAgent: event.userAgent,
     }));
-  // Only sends from before the confirm redirect (D84) have this risk; since then every confirm is followed by a receipt.
+  // Only sends from before the confirm redirect (D84) have this risk; since then every confirm
+  // beacon is followed by a receipt. A confirm from the AMP form is a POST and is never cached.
   const changedInEmail =
-    events.some((event) => event.kind === "confirm" && event.verdict === "superseded") &&
+    events.some((event) => event.kind === "confirm" && event.verdict === "superseded" && event.method === "GET") &&
     !events.some((event) => event.kind === "receipt");
   return { ...toSummary(send), events, changedInEmail };
 }

@@ -90,5 +90,5 @@ The one step that works out a **Send's** **Review** from all of its **Raw events
 The **Resolver's** stated reason for counting or not counting one **Raw event**.
 
 **Review**:
-The rating a **Send** ended with: stars, tags and time. At most one per **Send**, and only the **Resolver** creates it.
+The rating a **Send** ended with: stars, tags, any written words and time. At most one per **Send**, and only the **Resolver** creates it.
 _Avoid_: Rating (for the stored record), response, submission

@@ -39,6 +39,7 @@ describe("resolver", () => {
     expect(result.review).toEqual({
       stars: 4,
       tags: ["Fits true to size", "Great quality"],
+      comment: null,
       source: "page",
       sourceEventId: submit.id,
       confirmedAt: submit.receivedAt,
@@ -97,6 +98,16 @@ describe("resolver", () => {
     const events = [event("confirm", "4-0", 0), event("confirm", "4-0", 150)];
     expect(resolve(events).review?.stars).toBe(4);
     expect(verdictsOf(events)).toEqual(["counted", "duplicate"]);
+  });
+
+  it("carries the written words of the winning choice, and treats new words as a change", () => {
+    const events = [
+      event("confirm", "4-0", 0, { comment: "Warm" }),
+      event("confirm", "4-0", 10_000, { comment: "Warm and soft" }),
+      event("confirm", "4-0", 20_000, { comment: "Warm and soft" }),
+    ];
+    expect(resolve(events).review).toMatchObject({ stars: 4, comment: "Warm and soft" });
+    expect(verdictsOf(events)).toEqual(["superseded", "counted", "duplicate"]);
   });
 
   it("marks an open as proxy-only when Apple's proxy is the only evidence", () => {

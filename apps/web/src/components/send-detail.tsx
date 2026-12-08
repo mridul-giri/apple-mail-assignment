@@ -43,6 +43,7 @@ export function SendDetail({ send }: { send: Detail }) {
               <span className="font-semibold">{review.stars} of 5</span>
             </p>
             <p className="text-sm">Tags: {review.tags.length > 0 ? review.tags.join(", ") : "none"}</p>
+            {review.comment && <p className="text-sm">Written: “{review.comment}”</p>}
             <p className="text-sm text-muted">
               Confirmed {formatDateTime(review.confirmedAt)} from the {review.source === "page" ? "hosted page" : "email"},
               raw event #{review.sourceEventId}

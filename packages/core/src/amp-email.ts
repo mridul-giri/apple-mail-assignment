@@ -18,7 +18,8 @@ export interface AmpEmailInput {
  * (Gmail). It is a third part of the same message, next to the text and HTML.
  *
  * Unlike the CSS version it sends a real form: stars and tags travel in one
- * request the client makes when the shopper presses Submit, and the server's
+ * request the client makes when the shopper presses Submit, together with an
+ * optional written part (the one thing the CSS version cannot carry), and the server's
  * JSON answer fills the thank-you state.
  *
  * AMP rules that shape this file: no `!important`, so every colour lives in
@@ -68,6 +69,7 @@ body{margin:0;padding:0;background:#ffffff;font-family:-apple-system,'Segoe UI',
 .tags{padding:12px 0 0;}
 .tags label{display:inline-block;margin:4px 3px;padding:8px 14px;border:1px solid #c9c9c9;border-radius:999px;font-size:14px;line-height:20px;cursor:pointer;}
 .tags input:checked + label{background-color:#1a1a1a;border-color:#1a1a1a;color:#ffffff;}
+.words{display:block;width:100%;box-sizing:border-box;margin:16px 0 0;padding:10px;border:1px solid #c9c9c9;border-radius:8px;font-family:inherit;font-size:15px;line-height:22px;color:#1a1a1a;}
 .send{margin:16px 0 0;padding:12px 32px;border:0;border-radius:8px;background-color:#1a1a1a;font-size:16px;line-height:22px;font-weight:600;color:#ffffff;cursor:pointer;}
 form.amp-form-submit-success .fields,form.amp-form-submitting .send{display:none;}
 .done{font-size:18px;line-height:24px;font-weight:600;}
@@ -84,12 +86,13 @@ form.amp-form-submit-success .fields,form.amp-form-submitting .send{display:none
       <p class="ask">How was it? Tap a star to rate.</p>
       <div class="stars">${stars}</div>
       <div class="tags">${tags}</div>
+      <textarea class="words" name="comment" rows="3" maxlength="500" placeholder="Add a few words (optional)"></textarea>
       <input type="submit" class="send" value="Submit rating">
     </div>
     <div submit-success>
       <template type="amp-mustache">
         <div class="done">Thank you!</div>
-        <div class="note">Rating saved: {{stars}} of 5.</div>
+        <div class="note">Rating saved: {{stars}} of 5.{{#commented}} Your words were saved too.{{/commented}}</div>
       </template>
     </div>
     <div submit-error>

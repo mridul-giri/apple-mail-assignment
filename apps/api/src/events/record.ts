@@ -34,7 +34,7 @@ export async function identify(token: string, allowedKinds: EventKind[]): Promis
 export async function recordEvent(
   req: Request,
   who: Identified,
-  override?: { kind: EventKind; value: string },
+  override?: { kind: EventKind; value: string; comment?: string | null },
 ): Promise<void> {
   const startedAt = performance.now();
   const userAgent = req.get("user-agent") ?? "";
@@ -52,6 +52,7 @@ export async function recordEvent(
       ip,
       headers: req.headers as Record<string, string | string[]>,
       via: classifyVia(userAgent, ip),
+      comment: override?.comment ?? null,
     },
   });
 
