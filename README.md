@@ -84,6 +84,8 @@ Other mail clients:
 - Gmail shows the AMP version when `MAIL_AMP` is `true` and `SENDGRID_API_KEY` is set.
 - The Gmail account must also allow-list the `MAIL_FROM` address. The setting is under Settings > General > Dynamic email > Developer settings.
 
+**The AMP version works for one Gmail account only.** Gmail shows AMP to all accounts only after the sender is registered with Google, and that registration takes a long time. I did not register the sender. Instead, I allow-listed the sender in my own account, `mridulgiri2@gmail.com`, so the AMP version shows there and nowhere else. All other Gmail accounts get the fallback version, which still stores a review. To see the AMP version in your account, add the sender address to the allow-list with the setting above.
+
 ## Environment variables
 
 All variables are in `.env` at the repo root. `.env.example` lists each one with a default for development. The API checks them at startup and stops with the reasons if a value is wrong.

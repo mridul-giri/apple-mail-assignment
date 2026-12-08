@@ -29,7 +29,10 @@ export function AnswersOneToFour() {
           </li>
           <li>
             <B>AMP:</B> Gmail web showed the AMP version (<C>probe amp</C>) when the sender was on the account’s
-            allow-list.
+            allow-list. This works for one account only, <C>mridulgiri2@gmail.com</C>. Gmail shows AMP to all accounts
+            only after the sender is registered with Google, and that registration takes a long time, so I did not
+            do it. I allow-listed the sender in the developer settings of my own account instead. All other Gmail
+            accounts get the fallback, which still stores a review.
           </li>
           <li>
             <B>Not tested:</B> Outlook on Windows, the Outlook phone apps, the Gmail app on iOS, Yahoo Mail.
