@@ -2,11 +2,8 @@ import { parseSelection, resolve } from "@repo/core";
 import { prisma } from "@repo/db";
 
 /**
- * Recomputes one send's review from all of its raw events and stores it.
- *
- * The advisory lock makes two requests for the same send resolve one after the
- * other, so a slower, older computation can never overwrite a newer one.
- * The review row is only written when the winning event changed.
+ * Recomputes one send's review from all of its raw events and stores it. The advisory lock makes two
+ * requests for the same send resolve in turn; the row is written only when the winning event changed.
  */
 export async function resolveSend(sendId: string): Promise<void> {
   await prisma.$transaction(async (tx) => {

@@ -1,7 +1,4 @@
-# Image for the Express API only. Build it from the repo root (the Turborepo
-# workspace root), because the API imports @repo/db and @repo/core as source:
-#   docker build -f apps/api/Dockerfile .
-# The web app is not part of this image; it is deployed on its own.
+# Image for the Express API only. Build it from the repo root: docker build -f apps/api/Dockerfile .
 
 FROM node:24-slim
 

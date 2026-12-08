@@ -24,7 +24,10 @@ function reviewView(review: Prisma.ReviewModel | null): ReviewView | null {
  * and per-event verdicts come from running the resolver over the raw events.
  */
 export function toSummary(send: SendRow): SendSummary {
-  const { status, openedByProxyOnly } = resolve(send.events);
+  const { status, openedByProxyOnly, verdicts } = resolve(send.events);
+  const oldestFirst = [...send.events].sort(
+    (a, b) => a.receivedAt.getTime() - b.receivedAt.getTime() || a.id - b.id,
+  );
   return {
     id: send.id,
     recipientEmail: send.recipientEmail,
@@ -37,6 +40,7 @@ export function toSummary(send: SendRow): SendSummary {
     openedByProxyOnly,
     mailError: send.mailError,
     eventCount: send.events.length,
+    verdictTrail: oldestFirst.map((event) => verdicts.get(event.id) ?? "logged"),
     review: reviewView(send.review),
   };
 }

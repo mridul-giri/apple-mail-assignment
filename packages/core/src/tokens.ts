@@ -3,12 +3,8 @@ import { parseSelection } from "./selection";
 import { PROBES, type TokenKind } from "./types";
 
 /**
- * A token is "sendId.kind.value.signature".
- *
- * The send id is random and is the only identity in the URL: recipient, order
- * and product are looked up in the database. The signature is an HMAC-SHA256
- * over the first three parts, so changing the send, the kind or the value
- * (a 3 into a 5) makes the token invalid.
+ * A token is "sendId.kind.value.signature". The send id is the only identity in the URL.
+ * The HMAC-SHA256 signature covers the first three parts, so none of them can be changed.
  */
 export interface TokenPayload {
   sendId: string;

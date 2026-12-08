@@ -42,4 +42,8 @@ export const ampFormSchema = ratingFormSchema.extend({
 /** AMP for Email, CORS version 1: the sender's address arrives as a query parameter. */
 export const ampQuerySchema = z.object({ __amp_source_origin: z.string().max(254) });
 
+/** Which version of a send's email the dashboard preview shows (D90). */
+export const EMAIL_VERSIONS = ["interactive", "amp", "fallback"] as const;
+export const emailPreviewQuerySchema = z.object({ version: z.enum(EMAIL_VERSIONS).default("interactive") });
+
 export const firstIssue = (error: z.ZodError) => error.issues[0]?.message ?? "Invalid request.";

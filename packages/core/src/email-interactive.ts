@@ -1,24 +1,15 @@
+import { EMAIL_COLORS as C } from "./email-colors";
 import { escapeHtml } from "./html";
 import { MAX_STARS, TAGS } from "./selection";
 
 /**
- * The interactive version of the review email: stars, tags, a confirm step
- * and a thank-you state, with no JavaScript.
- *
- * How it works. Hidden inputs sit in front of the content: one radio per star,
- * one checkbox per tag, one checkbox for "confirmed". Labels in the content
- * toggle them, and `input:checked ~ block` rules restyle the content. A rule
- * that sets a background image makes the mail client request that image only
- * while the rule matches, so the request tells the server what was tapped:
- *
- *  - capability switch: a pre-checked checkbox reveals this block and hides
- *    the fallback links; its probe reports that the interactive version ran.
+ * The interactive version: stars, tags, a confirm step and a thank-you state, with no JavaScript.
+ * Hidden inputs come before the content; labels toggle them and `input:checked ~ block` rules restyle it.
+ * A rule that sets a background image is a beacon: the client requests it only while the rule matches.
+ *  - capability switch: a pre-checked checkbox reveals this block and hides the fallback links.
  *  - star beacons: one per star, evidence only.
- *  - confirm beacons: one per combination of stars and tags (5 x 8 = 40), each
- *    matching only when exactly that combination is checked and confirmed.
- *    The image the server answers with is the "Rating saved" receipt.
+ *  - confirm beacons: one per combination of stars and tags (5 x 8 = 40); the answer is the receipt image.
  *  - decoy: the same kind of rule on an input nothing can check.
- *
  * Every rule ends in `!important` where it overrides an inline style.
  */
 export interface InteractiveBeacons {
@@ -72,7 +63,7 @@ export function interactiveCss(beacons: InteractiveBeacons): string {
   return [
     `#r-cap:checked ~ .r-fallback{display:none !important;}`,
     `#r-cap:checked ${BLOCK}{display:block !important;background-image:${url(beacons.interactiveProbe)};background-repeat:no-repeat;}`,
-    `${filled}{color:#b7791f !important;}`,
+    `${filled}{color:${C.star} !important;}`,
     `${anyStar(".r-confirm")}{display:block !important;}`,
     ...STARS.flatMap((n) => [
       `#r-s${n}:checked ${BLOCK} .r-b${n}{background-image:${url(beacons.stars[n - 1]!)};}`,
@@ -80,7 +71,7 @@ export function interactiveCss(beacons: InteractiveBeacons): string {
     ]),
     ...TAG_BITS.map(
       (bit) =>
-        `#r-t${bit}:checked ${BLOCK} .r-tag${bit}{background-color:#1a1a1a !important;border-color:#1a1a1a !important;color:#ffffff !important;}`,
+        `#r-t${bit}:checked ${BLOCK} .r-tag${bit}{background-color:${C.ink} !important;border-color:${C.ink} !important;color:#ffffff !important;}`,
     ),
     `#r-ok:checked ${BLOCK} .r-form{display:none !important;}`,
     `#r-ok:checked ${BLOCK} .r-thanks{display:block !important;}`,
@@ -89,23 +80,19 @@ export function interactiveCss(beacons: InteractiveBeacons): string {
   ].join("\n");
 }
 
-/**
- * The interactive block. Hidden by its inline style, so a client that drops the
- * style sheet shows only the fallback. `starLinks` are the hosted-page links,
- * used here for "change it on the web".
- */
+/** The interactive block. Hidden by its inline style, so a client that drops the style sheet shows only the fallback. */
 export function interactiveBlock(font: string, starLinks: string[]): string {
   const starLabels = STARS.map(
     (n) =>
-      `<label for="r-s${n}" class="r-st${n}" title="${n} star${n === 1 ? "" : "s"}" style="display:inline-block;width:46px;font-size:38px;line-height:46px;color:#c9c9c9;cursor:pointer;">&#9733;</label>`,
+      `<label for="r-s${n}" class="r-st${n}" title="${n} star${n === 1 ? "" : "s"}" style="display:inline-block;width:46px;font-size:38px;line-height:46px;color:${C.starOff};cursor:pointer;">&#9733;</label>`,
   ).join("");
   const tagLabels = TAGS.map(
     (tag, bit) =>
-      `<label for="r-t${bit}" class="r-tag${bit}" style="display:inline-block;margin:4px 3px;padding:8px 14px;border:1px solid #c9c9c9;border-radius:999px;font-size:14px;line-height:20px;color:#1a1a1a;cursor:pointer;">${escapeHtml(tag)}</label>`,
+      `<label for="r-t${bit}" class="r-tag${bit}" style="display:inline-block;margin:4px 3px;padding:9px 14px;border:1px solid ${C.starOff};border-radius:4px;font-size:14px;line-height:20px;color:${C.ink};cursor:pointer;">${escapeHtml(tag)}</label>`,
   ).join("");
   const chosen = STARS.map(
     (n) =>
-      `<div class="r-p${n}" style="${HIDDEN}">You rated it ${n} of 5. <a href="${escapeHtml(starLinks[n - 1]!)}" style="color:#1a1a1a;">Change it on the web</a></div>`,
+      `<div class="r-p${n}" style="${HIDDEN}">You rated it ${n} of 5. <a href="${escapeHtml(starLinks[n - 1]!)}" style="color:${C.ink};">Change it on the web</a></div>`,
   ).join("");
   const holder = "width:1px;height:1px;font-size:0;line-height:0;";
   const holders = [...STARS.map((n) => `r-b${n}`), "r-bd"]
@@ -114,18 +101,18 @@ export function interactiveBlock(font: string, starLinks: string[]): string {
 
   return `<div class="r-interactive" style="${HIDDEN}${font}text-align:center;">
               <div class="r-form">
-                <div style="padding:0 0 12px;font-size:15px;line-height:22px;color:#555555;">How was it? Tap a star to rate.</div>
+                <div style="padding:0 0 14px;font-size:16px;line-height:24px;color:${C.slate};">How was it? Tap a star to rate.</div>
                 <div>${starLabels}</div>
                 <div style="padding:12px 0 0;">${tagLabels}</div>
-                <label for="r-ok" class="r-confirm" style="${HIDDEN}width:200px;margin:16px auto 0;padding:12px 0;border-radius:8px;background-color:#1a1a1a;font-size:16px;line-height:22px;font-weight:600;color:#ffffff;cursor:pointer;">Submit rating</label>
+                <label for="r-ok" class="r-confirm" style="${HIDDEN}width:220px;margin:20px auto 0;padding:13px 0;border-radius:4px;background-color:${C.ink};font-size:13px;line-height:20px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:#ffffff;cursor:pointer;">Submit rating</label>
               </div>
               <div class="r-thanks" style="${HIDDEN}">
-                <div style="padding:0 0 8px;font-size:18px;line-height:24px;font-weight:600;color:#1a1a1a;">Thank you!</div>
+                <div style="padding:8px 0 10px;font-size:22px;line-height:28px;font-weight:500;letter-spacing:-0.02em;color:${C.ink};">Thank you!</div>
                 <div style="position:relative;width:280px;height:44px;margin:0 auto;">
-                  <div style="font-size:13px;line-height:22px;color:#555555;">Saving your rating&hellip; If this message stays, use the link below.</div>
+                  <div style="font-size:13px;line-height:22px;color:${C.slate};">Saving your rating&hellip; If this message stays, use the link below.</div>
                   <div class="r-receipt" style="position:absolute;top:0;left:0;width:280px;height:44px;background-repeat:no-repeat;background-size:280px 44px;"></div>
                 </div>
-                <div style="padding:8px 0 0;font-size:14px;line-height:22px;color:#555555;">${chosen}</div>
+                <div style="padding:10px 0 0;font-size:14px;line-height:22px;color:${C.slate};">${chosen}</div>
               </div>
               ${holders}
             </div>`;

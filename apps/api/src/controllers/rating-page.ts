@@ -24,12 +24,7 @@ function readForm(body: unknown): string | null {
   return form.success ? formatSelection(form.data.stars, tagMask(form.data.tags)) : null;
 }
 
-/**
- * GET /r/<token>: a fallback star link was opened.
- *
- * Logged as a raw "link" event and nothing more. Link scanners and security
- * tools follow links on their own, so opening the page never creates a review.
- */
+/** GET /r/<token>: a fallback star link was opened. Stored as a "link" event only: link scanners open links too. */
 export async function showRatingPage(req: TokenRequest, res: Response): Promise<void> {
   const who = await identify(req.params.token, ["link"]);
   await recordEvent(req, who);
@@ -46,12 +41,7 @@ export async function showRatingPage(req: TokenRequest, res: Response): Promise<
   );
 }
 
-/**
- * POST /r/<token>: the shopper pressed Submit.
- *
- * The signed link token proves which send this is for. The choice is stored as
- * a raw "submit" event; the resolver then decides the review.
- */
+/** POST /r/<token>: the shopper pressed Submit. Stored as a raw "submit" event; the resolver decides the review. */
 export async function submitRating(req: TokenRequest, res: Response): Promise<void> {
   const who = await identify(req.params.token, ["link"]);
   const value = who.rejected ? null : readForm(req.body);

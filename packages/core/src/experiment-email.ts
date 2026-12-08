@@ -24,28 +24,13 @@ const FONT = "font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;";
 const HIDDEN = "display:none;";
 
 /**
- * The experiment email. It rates nothing: it measures how a mail client treats
- * the pieces the interactive review email is built from.
- *
- *  - Open pixel: an ordinary image, the control. Loaded whenever images are.
- *  - Capability switch: a hidden, pre-checked checkbox. Where `:checked ~` works,
- *    the interactive block replaces the fallback block and its probe is fetched.
- *  - Star beacons: a background image per star, in a rule that matches only
- *    while that star's radio input is checked.
- *  - Decoy: the same kind of rule, on an input nothing can check. A fetch of it
- *    means something read the CSS without rendering it.
- *  - Tick probe: a beacon whose response (a green pixel) fills a visible box,
- *    to see whether a beacon's image can double as a receipt.
- *
- *  - Redirect and error rows: two buttons each, to see whether a beacon that is
- *    redirected, or one that gets an error, is requested again when its rule
- *    matches a second time (an ordinary beacon is not).
- *
- *  - Written review: a text field in a form. CSS can tell that the field was
- *    tapped and that it is no longer empty, but not what was typed, so the
- *    text can only travel by sending the form. The test shows whether the mail
- *    client lets the shopper type, and where a sent form goes.
- *
+ * The experiment email. It rates nothing: it measures how a mail client treats the pieces of the review email.
+ *  - Open pixel: the control, loaded whenever images are.
+ *  - Capability switch and star beacons: the same rules as the review email.
+ *  - Decoy: a rule on an input nothing can check; a fetch means something read the CSS.
+ *  - Tick probe: whether a beacon's image can be shown as a receipt.
+ *  - Redirect and error rows: whether such a beacon is requested again when its rule matches a second time.
+ *  - Written review: whether the client lets the shopper type, and where a sent form goes.
  * Every input comes before the two blocks, because `~` only reaches later siblings.
  */
 export function buildExperimentEmail(input: ExperimentEmailInput): BuiltEmail {

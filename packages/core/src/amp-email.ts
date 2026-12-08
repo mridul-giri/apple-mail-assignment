@@ -1,3 +1,4 @@
+import { EMAIL_COLORS as C } from "./email-colors";
 import { escapeHtml } from "./html";
 import { MAX_STARS, TAGS } from "./selection";
 
@@ -14,20 +15,11 @@ export interface AmpEmailInput {
 }
 
 /**
- * The AMP version of the review email, for clients that render AMP for Email
- * (Gmail). It is a third part of the same message, next to the text and HTML.
- *
- * Unlike the CSS version it sends a real form: stars and tags travel in one
- * request the client makes when the shopper presses Submit, together with an
- * optional written part (the one thing the CSS version cannot carry), and the server's
- * JSON answer fills the thank-you state.
- *
- * AMP rules that shape this file: no `!important`, so every colour lives in
- * the style sheet and none inline; images are `amp-img` with a fixed size; the
- * form may only use `action-xhr` with an absolute https address.
- *
- * Stars are written 5 to 1 and laid out right to left, so that
- * `input:checked ~ label` colours the picked star and every lower one.
+ * The AMP version, for clients that render AMP for Email (Gmail): a third part of the same message.
+ * It sends a real form, so stars, tags and written words travel in one request.
+ * AMP rules that shape this file: no `!important`, so no inline colours; `amp-img` with a fixed size;
+ * `action-xhr` with an absolute https address.
+ * Stars are written 5 to 1 and laid out right to left, so `input:checked ~ label` colours the picked star and lower ones.
  */
 export function buildAmpEmail(input: AmpEmailInput): string {
   if (input.starLinks.length !== MAX_STARS) throw new Error("expected one link per star");
@@ -57,29 +49,29 @@ export function buildAmpEmail(input: AmpEmailInput): string {
 <script async custom-template="amp-mustache" src="https://cdn.ampproject.org/v0/amp-mustache-0.2.js"></script>
 <style amp4email-boilerplate>body{visibility:hidden}</style>
 <style amp-custom>
-body{margin:0;padding:0;background:#ffffff;font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;color:#1a1a1a;}
-.card{max-width:420px;margin:0 auto;padding:24px 16px;text-align:center;}
-.photo{margin:0 auto 12px;}
-.name{margin:0 0 4px;font-size:18px;line-height:24px;font-weight:600;}
-.ask{margin:0 0 12px;font-size:15px;line-height:22px;color:#555555;}
+body{margin:0;padding:0;background:${C.card};font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;color:${C.ink};}
+.card{max-width:480px;margin:0 auto;padding:32px 20px;text-align:center;}
+.photo{margin:0 auto 18px;}
+.name{margin:0 0 6px;font-size:24px;line-height:30px;font-weight:500;letter-spacing:-0.02em;}
+.ask{margin:0 0 14px;font-size:16px;line-height:24px;color:${C.slate};}
 .stars{direction:rtl;}
 .stars input,.tags input{display:none;}
-.stars label{display:inline-block;width:46px;font-size:38px;line-height:46px;color:#c9c9c9;cursor:pointer;}
-.stars input:checked ~ label{color:#b7791f;}
+.stars label{display:inline-block;width:46px;font-size:38px;line-height:46px;color:${C.starOff};cursor:pointer;}
+.stars input:checked ~ label{color:${C.star};}
 .tags{padding:12px 0 0;}
-.tags label{display:inline-block;margin:4px 3px;padding:8px 14px;border:1px solid #c9c9c9;border-radius:999px;font-size:14px;line-height:20px;cursor:pointer;}
-.tags input:checked + label{background-color:#1a1a1a;border-color:#1a1a1a;color:#ffffff;}
-.words{display:block;width:100%;box-sizing:border-box;margin:16px 0 0;padding:10px;border:1px solid #c9c9c9;border-radius:8px;font-family:inherit;font-size:15px;line-height:22px;color:#1a1a1a;}
-.send{margin:16px 0 0;padding:12px 32px;border:0;border-radius:8px;background-color:#1a1a1a;font-size:16px;line-height:22px;font-weight:600;color:#ffffff;cursor:pointer;}
+.tags label{display:inline-block;margin:4px 3px;padding:9px 14px;border:1px solid ${C.starOff};border-radius:4px;font-size:14px;line-height:20px;cursor:pointer;}
+.tags input:checked + label{background-color:${C.ink};border-color:${C.ink};color:#ffffff;}
+.words{display:block;width:100%;box-sizing:border-box;margin:18px 0 0;padding:11px 12px;border:1px solid ${C.starOff};border-radius:4px;font-family:inherit;font-size:16px;line-height:24px;color:${C.ink};}
+.send{margin:20px 0 0;padding:13px 36px;border:0;border-radius:4px;background-color:${C.ink};font-size:13px;line-height:20px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:#ffffff;cursor:pointer;}
 form.amp-form-submit-success .fields,form.amp-form-submitting .send{display:none;}
-.done{font-size:18px;line-height:24px;font-weight:600;}
-.note{padding:8px 0 0;font-size:14px;line-height:22px;color:#555555;}
-.note a{color:#1a1a1a;}
+.done{font-size:22px;line-height:28px;font-weight:500;letter-spacing:-0.02em;}
+.note{padding:10px 0 0;font-size:14px;line-height:22px;color:${C.slate};}
+.note a{color:${C.ink};}
 </style>
 </head>
 <body>
 <div class="card">
-  <amp-img class="photo" src="${escapeHtml(input.productImageUrl)}" width="120" height="120" layout="fixed" alt="${name}"></amp-img>
+  <amp-img class="photo" src="${escapeHtml(input.productImageUrl)}" width="144" height="144" layout="fixed" alt="${name}"></amp-img>
   <p class="name">${name}</p>
   <form method="post" action-xhr="${escapeHtml(input.formUrl)}">
     <div class="fields">

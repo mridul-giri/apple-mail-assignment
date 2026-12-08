@@ -15,10 +15,7 @@ const PIXEL: Image = {
   body: Buffer.from("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==", "base64"),
 };
 
-/**
- * The same GIF made visible: its one pixel is opaque green. Sent only for the
- * "tick" probe of the experiment email.
- */
+/** The same GIF with an opaque green pixel, for the "tick" probe of the experiment email. */
 const GREEN_PIXEL: Image = { type: "image/gif", body: Buffer.from(PIXEL.body) };
 GREEN_PIXEL.body.set([0x2e, 0x9e, 0x5b], 13); // palette entry 0
 GREEN_PIXEL.body[22] = 0; // graphic control flags: no transparent colour
@@ -36,24 +33,16 @@ const FORM_RECEIVED =
 const NO_STORE = { "Cache-Control": "no-store, private, max-age=0", Pragma: "no-cache", Expires: "0" };
 
 /**
- * GET /b/<token>.gif
+ * GET /b/<token>.gif: verifies the token, stores the raw request, and answers with the same pixel
+ * whether or not the token was valid.
  *
- * Verifies the token, stores the raw request, and answers with the same
- * transparent pixel whether or not the token was valid.
+ * A confirm is answered in two steps, because Apple Mail never asks for an address twice but does
+ * follow a redirect again (experiment send ORD-679207):
+ *  1. the confirm is stored and resolved, then redirected to the same address with a one-time `?n=`;
+ *  2. that request is stored as a "receipt" and gets the "Rating saved" image only if the review is this choice.
  *
- * A confirm is answered in two steps, because Apple Mail keeps every image it
- * has loaded and never asks for that address again, whatever the cache headers
- * say. A redirect is the one answer it does ask for again after the email is
- * reopened (experiment send ORD-679207). So:
- *
- *  1. the confirm request is stored and resolved, then redirected to the same
- *     address with a one-time `?n=`;
- *  2. that second request is stored as a "receipt" event and gets the "Rating
- *     saved" image, but only if the stored review is exactly this choice.
- *
- * The experiment email's probes get their own answers: "tick" a green pixel,
- * "redirect-N" the same redirect, "error-N" an error with no image, "form" a
- * short page, because a sent form opens in a browser.
+ * Experiment probes get their own answers: "tick" a green pixel, "redirect-N" a redirect,
+ * "error-N" an error, "form" a short page.
  */
 export async function serveBeacon(req: Request<{ file: string }>, res: Response): Promise<void> {
   const token = req.params.file.replace(/\.gif$/, "");

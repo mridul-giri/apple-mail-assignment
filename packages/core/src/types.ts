@@ -1,27 +1,15 @@
 /**
- * What a request claims to be.
- * - open:    the ordinary open pixel (the control)
- * - star:    a star was tapped in the interactive email (evidence only)
- * - confirm: the confirm step in the interactive email (stars + tags)
- * - decoy:   a beacon in a CSS rule that can never match; only a scanner fetches it
- * - link:    a fallback star link was opened (evidence only)
- * - submit:  the hosted rating page was submitted (stars + tags)
- * - receipt: the second step of a confirm: the "Rating saved" image was fetched (evidence only)
- * - amp:     the address the AMP version's form is sent to; a valid submission is stored as a confirm
- * - probe:   reports what the mail client did, not what the shopper chose (evidence only)
+ * What a request claims to be. Only confirm and submit can become a review.
+ * open: the open pixel (the control). star: a star tap. confirm: Submit in the email (stars + tags).
+ * decoy: a beacon no tap can load. link: a fallback star link. submit: the hosted rating page form.
+ * receipt: the second step of a confirm. amp: the AMP form's address, stored as a confirm.
+ * probe: what the mail client did, not what the shopper chose.
  */
 export type EventKind = "open" | "star" | "confirm" | "decoy" | "link" | "submit" | "probe" | "receipt" | "amp";
 
 /**
- * What a probe reports.
- * - interactive: the capability switch revealed the interactive block
- * - tick:        the beacon whose response is shown as a visible image was fetched
- * - redirect-N:  caching test: answered with a redirect to a one-time address
- * - error-N:     caching test: answered with an error and no image
- * - focus:       written-review test: the text field was tapped
- * - typed:       written-review test: the text field is no longer empty
- * - form:        written-review test: the form around the text field was sent; the text is in the request's query
- * - amp:         the AMP version of the email was rendered
+ * What a probe reports: the version shown (interactive, amp), the receipt image (tick),
+ * the caching tests (redirect-N, error-N) and the written-review tests (focus, typed, form).
  */
 export const PROBES = [
   "interactive",
@@ -80,6 +68,8 @@ export interface SendSummary {
   openedByProxyOnly: boolean;
   mailError: string | null;
   eventCount: number;
+  /** One verdict per raw event, oldest first: what the dashboard draws as the event trail. */
+  verdictTrail: Verdict[];
   review: ReviewView | null;
 }
 
@@ -100,10 +90,8 @@ export interface EventView {
 export interface SendDetail extends SendSummary {
   events: EventView[];
   /**
-   * True when the shopper confirmed more than one choice inside the email and
-   * no receipt was ever fetched. Apple Mail reuses an image it has loaded
-   * before, so without the confirm redirect a return to an earlier choice
-   * sends no request and the review may be one step behind.
+   * True when more than one choice was confirmed in the email and no receipt was fetched:
+   * Apple Mail's image cache may have left the review one step behind.
    */
   changedInEmail: boolean;
 }

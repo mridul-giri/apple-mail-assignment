@@ -22,8 +22,7 @@ A take-home prototype: a shopper rates a product inside an email, and every rati
 | `PLAN.md` | Before starting any feature: the decision record (D1 onwards), the feature list for each version with "done when" checks, and open questions. Mark a feature done there when it is finished |
 | `GLOSSARY.md` | Before naming anything or writing docs: the project's terms (send, raw event, review, beacon, probe, prefetch and so on) and the words to avoid |
 | `apps/web/AGENTS.md` | Before writing any Next.js code: this Next.js version differs from older ones, and its docs ship in `apps/web/node_modules/next/dist/docs/` |
-| `README.md` | Not written yet (feature 3.5): how to run, send and deploy |
-| `WRITEUP.md` | Not written yet (feature 3.5): data-flow diagram, event model, resolver logic, answers to the brief's 8 questions, test table, log excerpts |
+| `README.md` | How to run, send and deploy, and nothing more. The write-up is the public `/docs` page of the web app (`apps/web/src/components/docs/`) and exists nowhere else: there is no `WRITEUP.md` and no `docs/` folder (D95) |
 
 The brief itself is `../Take-home - In-inbox review collection for Apple Mail.pdf`.
 
@@ -46,7 +45,7 @@ apps/
       rating-page.ts    GET and POST /r/<token>: the hosted rating page
       amp.ts            POST /amp/<token>: the form of the email's AMP version (stored as a confirm)
       auth.ts           login, logout, session check
-      sends.ts          products, create a send, list sends, send detail, email preview, evidence export
+      sends.ts          products, create a send, list sends, send detail, email preview (?version=), evidence export
       stream.ts         Server-Sent Events for the dashboard
       health.ts
     src/events/         record.ts (verify token, store raw event), resolve.ts (run the
@@ -62,8 +61,16 @@ apps/
   web/                  Next.js dashboard
     next.config.ts      forwards /api/* to the Express API, so the browser uses one origin
     src/app/            page.tsx renders the dashboard; globals.css holds the colour tokens
-    src/components/     dashboard, login-form, send-form, send-list, send-detail, event-table
-    src/lib/            api.ts (typed axios helpers), format.ts
+    src/app/docs/       page.tsx renders the public Docs page (no login, no API calls)
+    src/components/docs/  the Docs page: prose (text blocks and tables), toc, flow (the data-flow figure),
+                        story, model, answers-a, answers-b, evidence (its sections), contents (their order).
+                        Written for an outside reader: no decision numbers, no repository file names as references
+    src/components/     dashboard, site-header (top bar with the Dashboard and Docs tabs), brand, login-form, send-form, send-list, send-detail (Evidence and
+                        Email preview tabs), event-trail (one dot per raw event), event-table,
+                        email-preview (the email per mail client and screen width), select (a dropdown drawn
+                        by the page, not the system menu), stars, status-badge
+    PRODUCT.md, DESIGN.md   who the dashboard is for and its visual system (read before any UI change)
+    src/lib/            api.ts (typed axios helpers), format.ts, verdicts.ts (label and tone of each verdict)
 packages/
   db/                   Prisma schema, migrations, seed and the shared database client
     prisma/schema.prisma   User, Product, Send (template: review or experiment), RawEvent (append-only), Review
@@ -76,6 +83,7 @@ packages/
     src/selection.ts    stars and tags, and their "stars-mask" encoding
     src/via.ts          proxy classification from user agent and IP
     src/email.ts        the review email HTML and text: fallback links plus the interactive block
+    src/email-colors.ts the colours shared by the email's three versions and the hosted rating page
     src/email-interactive.ts  the interactive block: hidden inputs, labels, CSS rules and beacons
     src/amp-email.ts    the AMP version of the review email: a real form, for Gmail
     src/experiment-email.ts  the experiment email: open pixel, star beacons, decoy, probes

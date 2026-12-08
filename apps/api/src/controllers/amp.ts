@@ -6,10 +6,8 @@ import { reviewIs } from "../events/resolve";
 import { ampFormSchema, ampQuerySchema } from "../schemas";
 
 /**
- * The CORS rules of AMP for Email. The mail client (not the shopper's browser)
- * makes the request and names the email's sender; the answer must name the same
- * sender back or the client discards it. Version 2 uses one header pair;
- * version 1, still sent by some clients, uses Origin plus a query parameter.
+ * The CORS rules of AMP for Email: the mail client names the email's sender, and the answer must name it back.
+ * Version 2 uses one header pair; version 1 uses Origin plus a query parameter.
  * Returns null when the request does not come from an email we sent.
  */
 function corsHeaders(req: Request): Record<string, string> | null {
@@ -30,13 +28,8 @@ function corsHeaders(req: Request): Record<string, string> | null {
 }
 
 /**
- * POST /amp/<token>: the shopper pressed Submit in the AMP version of the email.
- *
- * The signed token proves which send this is for. The choice is stored as a raw
- * "confirm" event, with any written words beside it, and the resolver decides
- * the review, exactly as for the CSS version. The answer is JSON for the email's thank-you state, and says "saved"
- * only when the stored review is this choice. A mail client does not follow
- * redirects here, so there is no second step.
+ * POST /amp/<token>: Submit in the AMP version. Stored as a raw "confirm" event; the resolver decides the review.
+ * The JSON answer says "saved" only when the stored review is this choice.
  */
 export async function submitAmpRating(req: Request<{ token: string }>, res: Response): Promise<void> {
   const who = await identify(req.params.token, ["amp"]);

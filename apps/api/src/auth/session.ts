@@ -3,13 +3,8 @@ import jwt from "jsonwebtoken";
 import { config } from "../config";
 
 /**
- * Dashboard session: after a user signs in (see users.ts), a JSON Web Token
- * whose subject is the user's id.
- *
- * The token travels in an httpOnly cookie rather than an Authorization header.
- * Two things the dashboard uses cannot send headers: the live event stream
- * (EventSource) and the email preview opened in a new tab. A cookie covers
- * both, and page scripts cannot read it.
+ * Dashboard session: a JSON Web Token in an httpOnly cookie. A cookie, not a header, because
+ * EventSource and the email preview tab cannot send headers.
  */
 const COOKIE = "reviews_token";
 const MAX_AGE_SECONDS = 7 * 24 * 60 * 60;

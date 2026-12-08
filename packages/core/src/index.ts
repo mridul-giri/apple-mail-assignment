@@ -6,6 +6,7 @@ export * from "./tokens";
 export * from "./via";
 export * from "./resolver";
 export * from "./html";
+export * from "./email-colors";
 export * from "./email";
 export * from "./email-interactive";
 export * from "./experiment-email";

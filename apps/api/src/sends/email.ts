@@ -12,13 +12,13 @@ import { config } from "../config";
 import type { SendWithProduct } from "../events/record";
 
 /**
- * Builds the email for a send. Tokens are derived from the send id and the
- * secret alone, so the same send always produces the same email.
- *
- * With `live: false` (the dashboard preview) every beacon points nowhere, so
- * looking at the preview is never logged as something the recipient did.
+ * Builds the email for a send. The same send always produces the same email.
+ * With `live: false` (the dashboard preview) every beacon points nowhere; the star links stay real.
  */
-export function emailForSend(send: SendWithProduct, options = { live: true }): BuiltEmail {
+export function emailForSend(
+  send: SendWithProduct,
+  options: { live: boolean; amp?: boolean } = { live: true },
+): BuiltEmail {
   const token = (kind: TokenKind, value: string) =>
     signToken({ sendId: send.id, kind, value }, config.tokenSecret);
   const beacon = (kind: TokenKind, value: string) =>
@@ -55,7 +55,8 @@ export function emailForSend(send: SendWithProduct, options = { live: true }): B
       decoy: beacon("decoy", "0"),
     },
   });
-  if (!config.mailAmp) return email;
+  // The dashboard preview asks for the AMP version even when sending it is switched off.
+  if (!(options.amp ?? config.mailAmp)) return email;
   return {
     ...email,
     amp: buildAmpEmail({

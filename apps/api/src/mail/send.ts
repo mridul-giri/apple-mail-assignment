@@ -23,10 +23,8 @@ function plainError(error: unknown, messageOf: (data: unknown) => string | undef
 }
 
 /**
- * A message with an AMP part goes through SendGrid, whose API accepts one;
- * Resend's does not, and its SMTP relay drops the part. The parts must be in
- * this order: text, AMP, HTML. SendGrid's own link rewriting and open pixel
- * are switched off, so every address in the email stays the signed one.
+ * A message with an AMP part goes through SendGrid; Resend cannot carry it. Part order: text, AMP, HTML.
+ * SendGrid's link rewriting and open pixel are off, so every address stays the signed one.
  */
 async function sendWithAmp(mail: OutgoingMail & { amp: string }): Promise<string> {
   const from = /^(.*)<([^>]+)>$/.exec(config.mailFrom);

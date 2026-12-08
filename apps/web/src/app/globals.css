@@ -1,81 +1,190 @@
 @import "tailwindcss";
 
 :root {
-  --page: #f6f6f4;
+  --page: #f8f9fc;
   --surface: #ffffff;
-  --ink: #1a1a1a;
-  --muted: #5c5c57;
-  --line: #dcdcd6;
-  --good: #1f6b45;
-  --good-soft: #e4f3ea;
-  --bad: #a3271f;
-  --bad-soft: #fbe9e7;
-  --info: #1f4f8f;
-  --info-soft: #e4edf9;
-  --neutral-soft: #ecece8;
-  --star: #a8690c;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --page: #121212;
-    --surface: #1c1c1b;
-    --ink: #ededea;
-    --muted: #a8a8a2;
-    --line: #363633;
-    --good: #7fd3a4;
-    --good-soft: #15301f;
-    --bad: #f19a92;
-    --bad-soft: #3a1815;
-    --info: #9cc2f5;
-    --info-soft: #162840;
-    --neutral-soft: #2a2a28;
-    --star: #e5b454;
-  }
+  --wash: #eceff5;
+  --ink: #0b0e14;
+  --muted: #4a5468;
+  --line: #e1e5ec;
+  --line-strong: #c3c9d4;
+  --accent: #f2610d;
+  --good: #136c34;
+  --good-soft: #e6f4ea;
+  --bad: #b3111c;
+  --bad-soft: #fdecec;
+  --info: #1a55c0;
+  --info-soft: #e7effc;
+  --star: #b26a00;
+  --star-off: #c3c9d4;
 }
 
 @theme inline {
   --color-page: var(--page);
   --color-surface: var(--surface);
+  --color-wash: var(--wash);
   --color-ink: var(--ink);
   --color-muted: var(--muted);
   --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-accent: var(--accent);
   --color-good: var(--good);
   --color-good-soft: var(--good-soft);
   --color-bad: var(--bad);
   --color-bad-soft: var(--bad-soft);
   --color-info: var(--info);
   --color-info-soft: var(--info-soft);
-  --color-neutral-soft: var(--neutral-soft);
   --color-star: var(--star);
+  --color-star-off: var(--star-off);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --radius-panel: 0.5rem;
+  --radius-control: 0.25rem;
+}
+
+html {
+  /* Always light, whatever the system setting (D93). */
+  color-scheme: light;
+  scrollbar-color: var(--line-strong) transparent;
+  /* Room for the scrollbar is always kept, so the page never jumps sideways when it starts to scroll. */
+  scrollbar-gutter: stable;
 }
 
 body {
   background: var(--page);
   color: var(--ink);
+  accent-color: var(--ink);
+  caret-color: var(--accent);
+}
+
+/* In the base layer, so a component (a field, a list row) can replace it with its own ring. */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+}
+
+.font-mono {
+  font-variant-numeric: tabular-nums;
+}
+
+/* A white panel with one hairline: the only container the dashboard uses. */
+@utility panel {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+}
+
+@utility label-text {
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  font-weight: 500;
+  color: var(--muted);
 }
 
 @utility field {
-  border: 1px solid var(--line);
-  border-radius: 0.5rem;
+  width: 100%;
+  min-height: 2.75rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control);
   background: var(--surface);
-  padding: 0.5rem 0.625rem;
+  padding: 0.5rem 0.75rem;
+  font-size: 1rem;
   font-weight: 400;
-  min-height: 2.5rem;
+  color: var(--ink);
+  transition: border-color 150ms ease-out;
+  &::placeholder {
+    color: var(--muted);
+    opacity: 0.85;
+  }
+  &:hover {
+    border-color: var(--muted);
+  }
+  /* One crisp ring: the outline sits on top of the border instead of beside it. */
+  &:focus-visible {
+    border-color: var(--ink);
+    outline: 2px solid var(--ink);
+    outline-offset: -2px;
+  }
 }
 
 @utility button {
-  border-radius: 0.5rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  border-radius: var(--radius-control);
   background: var(--ink);
   color: var(--page);
-  padding: 0.5rem 1rem;
+  padding: 0 1.25rem;
+  font-size: 0.8125rem;
   font-weight: 600;
-  min-height: 2.5rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
   cursor: pointer;
+  transition: opacity 150ms ease-out;
+  &:hover {
+    opacity: 0.86;
+  }
   &:disabled {
-    opacity: 0.6;
+    opacity: 0.55;
     cursor: default;
+  }
+}
+
+@utility button-quiet {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+  border-radius: var(--radius-control);
+  background: var(--wash);
+  color: var(--ink);
+  padding: 0 0.875rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 150ms ease-out;
+  &:hover {
+    background: var(--line);
+  }
+}
+
+/* The live marker: an orange dot that breathes while the stream is open. */
+@keyframes live-pulse {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 45%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 0.5rem transparent;
+  }
+}
+
+@utility live-dot {
+  animation: live-pulse 1.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+/* A raw event's dot dropping into the trail when it arrives. */
+@keyframes dot-in {
+  from {
+    transform: scale(0.2);
+    opacity: 0;
+  }
+}
+
+@utility dot-in {
+  animation: dot-in 420ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
   }
 }

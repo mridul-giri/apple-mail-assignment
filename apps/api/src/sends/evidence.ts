@@ -2,11 +2,7 @@ import type { SendDetail } from "@repo/core";
 
 const cell = (text: string | null) => (text ?? "").replace(/\|/g, "\\|").replace(/\s+/g, " ");
 
-/**
- * A send's raw events as a Markdown document, oldest first, for the write-up.
- * Produced from the stored rows, so a log excerpt is never copied by hand.
- * The recipient's address is left out.
- */
+/** A send's raw events as Markdown, oldest first, built from the stored rows. The recipient's address is left out. */
 export function evidenceMarkdown(send: SendDetail): string {
   const review = send.review
     ? `${send.review.stars} of 5, tags: ${send.review.tags.join(", ") || "none"}, from the ${

@@ -2,9 +2,7 @@ import type { Request, Response } from "express";
 import { onChange } from "../events/bus";
 
 /**
- * GET /api/stream: Server-Sent Events.
- *
- * Sends the id of each send that changed; the dashboard then refetches it.
+ * GET /api/stream: Server-Sent Events with the id of each send that changed.
  * A comment line every 20 seconds keeps proxies from closing the connection.
  */
 export function streamChanges(req: Request, res: Response): void {

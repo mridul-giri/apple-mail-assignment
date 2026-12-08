@@ -3,7 +3,8 @@ import type { Request, Response } from "express";
 import { prisma } from "@repo/db";
 import { publishChange } from "../events/bus";
 import { mailConfigured, sendMail } from "../mail/send";
-import { createSendSchema, firstIssue } from "../schemas";
+import { withoutInteractiveParts } from "@repo/core";
+import { createSendSchema, emailPreviewQuerySchema, firstIssue } from "../schemas";
 import { emailForSend } from "../sends/email";
 import { evidenceMarkdown } from "../sends/evidence";
 import { toDetail, toSummary } from "../sends/view";
@@ -27,11 +28,27 @@ export async function getSend(req: SendRequest, res: Response): Promise<void> {
   else res.json(toDetail(send));
 }
 
-/** GET /api/sends/<id>/email: the HTML that was (or would be) emailed, with every beacon disabled. */
+/**
+ * GET /api/sends/<id>/email: the HTML that was (or would be) emailed, with
+ * every beacon disabled. `?version=` picks what one kind of mail client shows:
+ * `interactive` (the default), `amp`, or `fallback` (the star links alone).
+ */
 export async function previewSendEmail(req: SendRequest, res: Response): Promise<void> {
+  const query = emailPreviewQuerySchema.safeParse(req.query);
+  if (!query.success) {
+    res.status(400).send(firstIssue(query.error));
+    return;
+  }
   const send = await prisma.send.findUnique({ where: { id: req.params.id }, include });
-  if (!send) res.status(404).send("No such send.");
-  else res.type("html").send(emailForSend(send, { live: false }).html);
+  if (!send) {
+    res.status(404).send("No such send.");
+    return;
+  }
+  const email = emailForSend(send, { live: false, amp: true });
+  const { version } = query.data;
+  if (version === "fallback") res.type("html").send(withoutInteractiveParts(email.html));
+  // An experiment email has no AMP version, so it falls back to its HTML.
+  else res.type("html").send(version === "amp" ? (email.amp ?? email.html) : email.html);
 }
 
 export async function getSendEvidence(req: SendRequest, res: Response): Promise<void> {

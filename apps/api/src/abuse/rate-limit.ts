@@ -1,18 +1,10 @@
 import type { NextFunction, Request, Response } from "express";
 
 /**
- * Flood protection for the public endpoints: at most LIMITS.perSend requests a
- * minute for one send, and LIMITS.perIp a minute from one address.
- *
- * The address limit is loose on purpose. Apple's and Google's image proxies
- * send many shoppers' requests from the same few addresses, so a tight limit
- * would drop real ratings. The send limit is the one that bites: one shopper
- * rating one email makes a handful of requests, never a hundred.
- *
- * A request over the limit gets 429 and is not stored, so a flood cannot fill
- * the raw event table; the first one over in each minute is logged. Counters
- * live in memory, which is correct for one API instance (several instances
- * would share them in Redis).
+ * Flood protection for the public endpoints: LIMITS.perSend requests a minute for one send,
+ * LIMITS.perIp from one address. The address limit is loose on purpose: Apple's and Google's
+ * proxies send many shoppers from few addresses.
+ * A request over the limit gets 429 and is not stored. Counters are in memory: correct for one API instance.
  */
 export const LIMITS = { perSend: 120, perIp: 600 };
 const WINDOW_MS = 60_000;

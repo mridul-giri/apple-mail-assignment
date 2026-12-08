@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import { Select } from "./select";
 import { api, type ProductView, type SendSummary, type SendTemplate } from "@/lib/api";
 
 export function SendForm({ onSent }: { onSent: (send: SendSummary) => void }) {
@@ -37,10 +38,12 @@ export function SendForm({ onSent }: { onSent: (send: SendSummary) => void }) {
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4">
-      <h2 className="font-semibold">Send a review email</h2>
-      <div className="grid gap-3 sm:grid-cols-[2fr_1.5fr_1.2fr_2fr_auto] sm:items-end">
-        <label className="flex flex-col gap-1 text-sm font-medium">
+    <form onSubmit={submit} aria-labelledby="new-send-title" className="panel flex flex-col gap-4 p-4 sm:p-5">
+      <h2 id="new-send-title" className="text-lg font-medium tracking-[-0.01em]">
+        New send
+      </h2>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[2fr_1.4fr_1.2fr_1.8fr_auto] lg:items-end">
+        <label className="label-text flex flex-col gap-1.5">
           Recipient
           <input
             type="email"
@@ -51,28 +54,22 @@ export function SendForm({ onSent }: { onSent: (send: SendSummary) => void }) {
             className="field"
           />
         </label>
-        <label className="flex flex-col gap-1 text-sm font-medium">
-          Product
-          <select value={productId} onChange={(event) => setProductId(event.target.value)} className="field">
-            {products.map((product) => (
-              <option key={product.id} value={product.id}>
-                {product.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="flex flex-col gap-1 text-sm font-medium">
-          Email
-          <select
-            value={template}
-            onChange={(event) => setTemplate(event.target.value as SendTemplate)}
-            className="field"
-          >
-            <option value="review">Review email</option>
-            <option value="experiment">Experiment email</option>
-          </select>
-        </label>
-        <label className="flex flex-col gap-1 text-sm font-medium">
+        <Select
+          label="Product"
+          value={productId}
+          onChange={setProductId}
+          options={products.map((product) => ({ value: product.id, name: product.name }))}
+        />
+        <Select<SendTemplate>
+          label="Email"
+          value={template}
+          onChange={setTemplate}
+          options={[
+            { value: "review", name: "Review email" },
+            { value: "experiment", name: "Experiment email" },
+          ]}
+        />
+        <label className="label-text flex flex-col gap-1.5">
           Test note (optional)
           <input
             type="text"
@@ -83,12 +80,12 @@ export function SendForm({ onSent }: { onSent: (send: SendSummary) => void }) {
             className="field"
           />
         </label>
-        <button type="submit" disabled={busy || !productId} className="button">
-          {busy ? "Sending…" : "Send"}
+        <button type="submit" disabled={busy || !productId} className="button sm:col-span-2 lg:col-span-1">
+          {busy ? "Sending…" : "Send email"}
         </button>
       </div>
       {error && (
-        <p role="alert" className="text-sm text-bad">
+        <p role="alert" className="rounded-[4px] bg-bad-soft px-3 py-2 text-sm text-bad">
           {error}
         </p>
       )}

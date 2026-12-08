@@ -2,20 +2,11 @@ import { parseSelection } from "./selection";
 import type { SendStatus, Verdict } from "./types";
 
 /**
- * The resolver: a pure function from a send's raw events to its review.
- *
- * It is the only place that decides whether a request counts. It recomputes
- * from all events every time, so running it again, or receiving the same
- * request again, produces the same review.
- *
- * Rules, in order:
+ * The resolver: a pure function from a send's raw events to its review, recomputed from all events every time.
  *  1. Rejected events (bad, unknown or expired token) never count.
- *  2. A beacon that arrives within the burst window of a decoy fetch is a
- *     scanner reading the CSS, not a tap.
- *  3. Confirm beacons with different values inside the burst window cannot be
- *     one person tapping; all of them are dropped.
- *  4. Of the confirms and page submits left, the latest choice wins. Repeats of
- *     that same choice are duplicates and change nothing.
+ *  2. A beacon within the burst window of a decoy is a scanner, not a tap.
+ *  3. Confirms with different values inside the burst window are all dropped.
+ *  4. Of the confirms and submits left, the latest choice wins; repeats of it are duplicates.
  */
 export const BURST_WINDOW_MS = 2000;
 
@@ -116,10 +107,8 @@ function toReview(winner: ResolverEvent): ResolvedReview {
 }
 
 /**
- * The latest choice wins. When the same choice arrives several times in a row
- * at the end, the first of that run is the review, so a replayed or repeated
- * request leaves the stored review exactly as it was. "Same" means the same
- * stars, tags and written words: new words with the same stars are a change.
+ * The latest choice wins. In a run of the same choice (stars, tags and words) at the end,
+ * the first is the review, so a repeated request changes nothing.
  */
 function pickWinner(
   choices: ResolverEvent[],
