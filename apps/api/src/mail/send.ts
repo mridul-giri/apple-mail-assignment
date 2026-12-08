@@ -1,5 +1,4 @@
 import axios from "axios";
-import nodemailer from "nodemailer";
 import { config } from "../config";
 
 export interface OutgoingMail {
@@ -14,51 +13,59 @@ export const mailConfigured = () => config.resendApiKey !== null;
 
 const resend = axios.create({ baseURL: "https://api.resend.com", timeout: 15_000 });
 
+const sendgrid = axios.create({ baseURL: "https://api.sendgrid.com", timeout: 15_000 });
+
+/** Rethrows as a plain Error: an AxiosError carries the request config, including the Authorization header. */
+function plainError(error: unknown, messageOf: (data: unknown) => string | undefined): Error {
+  if (!axios.isAxiosError(error)) return error instanceof Error ? error : new Error("Sending failed");
+  const status = error.response?.status;
+  return new Error(messageOf(error.response?.data) ?? (status ? `Mail provider answered ${status}` : error.message));
+}
+
 /**
- * Resend's HTTP API has no field for an AMP part, so a message that has one
- * goes through Resend's SMTP relay, where nodemailer builds the three parts
- * itself (text, AMP, HTML, in the order Gmail asks for).
+ * A message with an AMP part goes through SendGrid, whose API accepts one;
+ * Resend's does not, and its SMTP relay drops the part. The parts must be in
+ * this order: text, AMP, HTML. SendGrid's own link rewriting and open pixel
+ * are switched off, so every address in the email stays the signed one.
  */
-const smtp = () =>
-  nodemailer.createTransport({
-    host: "smtp.resend.com",
-    // Resend's alternative TLS port. Hosts such as Railway block the standard
-    // mail ports (25, 465, 587) on smaller plans, and a blocked port just hangs.
-    port: 2465,
-    secure: true,
-    auth: { user: "resend", pass: config.resendApiKey ?? "" },
-    connectionTimeout: 10_000,
-    greetingTimeout: 10_000,
-    socketTimeout: 20_000,
-  });
+async function sendWithAmp(mail: OutgoingMail & { amp: string }): Promise<string> {
+  const from = /^(.*)<([^>]+)>$/.exec(config.mailFrom);
+  try {
+    const response = await sendgrid.post(
+      "/v3/mail/send",
+      {
+        personalizations: [{ to: [{ email: mail.to }] }],
+        from: from ? { name: from[1]!.trim(), email: from[2]!.trim() } : { email: config.mailFrom },
+        subject: mail.subject,
+        content: [
+          { type: "text/plain", value: mail.text },
+          { type: "text/x-amp-html", value: mail.amp },
+          { type: "text/html", value: mail.html },
+        ],
+        tracking_settings: {
+          click_tracking: { enable: false, enable_text: false },
+          open_tracking: { enable: false },
+        },
+      },
+      { headers: { Authorization: `Bearer ${config.sendgridApiKey}` } },
+    );
+    return String(response.headers["x-message-id"] ?? "sendgrid");
+  } catch (error) {
+    throw plainError(error, (data) => (data as { errors?: { message?: string }[] } | undefined)?.errors?.[0]?.message);
+  }
+}
 
 export async function sendMail(mail: OutgoingMail): Promise<string> {
-  if (mail.amp) {
-    try {
-      const info = await smtp().sendMail({ from: config.mailFrom, ...mail });
-      return info.messageId;
-    } catch (error) {
-      // Plain message only: the transport's error object can carry the credentials.
-      throw new Error(error instanceof Error ? error.message : "SMTP send failed");
-    }
-  }
+  if (mail.amp) return sendWithAmp({ ...mail, amp: mail.amp });
   try {
     const { data } = await resend.post<{ id?: string }>(
       "/emails",
-      { from: config.mailFrom, ...mail },
+      { from: config.mailFrom, to: mail.to, subject: mail.subject, html: mail.html, text: mail.text },
       { headers: { Authorization: `Bearer ${config.resendApiKey}` } },
     );
     if (!data.id) throw new Error("Mail provider answered without a message id");
     return data.id;
   } catch (error) {
-    // Rethrow as a plain Error: an AxiosError carries the request config,
-    // including the Authorization header, and the caller logs what it catches.
-    if (axios.isAxiosError<{ message?: string }>(error)) {
-      const status = error.response?.status;
-      throw new Error(
-        error.response?.data?.message ?? (status ? `Mail provider answered ${status}` : error.message),
-      );
-    }
-    throw error;
+    throw plainError(error, (data) => (data as { message?: string } | undefined)?.message);
   }
 }

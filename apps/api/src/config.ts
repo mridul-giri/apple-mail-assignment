@@ -14,6 +14,7 @@ const envSchema = z.object({
   RESEND_API_KEY: z.string().optional(),
   MAIL_FROM: z.string().optional(),
   MAIL_AMP: z.enum(["true", "false"]).default("false"),
+  SENDGRID_API_KEY: z.string().optional(),
   TRUST_PROXY: z.coerce.number().int().min(0).default(0),
   NODE_ENV: z.string().optional(),
 });
@@ -38,8 +39,9 @@ export const config = {
   mailFrom,
   /** The bare address inside MAIL_FROM, lower case. AMP form requests must name it. */
   mailFromAddress: (/<([^>]+)>/.exec(mailFrom)?.[1] ?? mailFrom).trim().toLowerCase(),
-  /** Adds the AMP version to review emails and sends through SMTP, which can carry it. */
-  mailAmp: env.MAIL_AMP === "true",
+  sendgridApiKey: env.SENDGRID_API_KEY || null,
+  /** Adds the AMP version to review emails and sends those through SendGrid, which can carry it. */
+  mailAmp: env.MAIL_AMP === "true" && Boolean(env.SENDGRID_API_KEY),
   /** Number of reverse proxies in front of the API, so req.ip is the real client. */
   trustProxy: env.TRUST_PROXY,
   production: env.NODE_ENV === "production",

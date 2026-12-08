@@ -29,7 +29,7 @@ The brief itself is `../Take-home - In-inbox review collection for Apple Mail.pd
 
 ## Stack
 
-Turborepo, Bun (package manager and script runner only), Node.js 24 or later, TypeScript, Express 5, Next.js 16, Prisma 7, Postgres (Docker in development, port 5432), zod, bcrypt, jsonwebtoken, axios, nodemailer, Vitest.
+Turborepo, Bun (package manager and script runner only), Node.js 24 or later, TypeScript, Express 5, Next.js 16, Prisma 7, Postgres (Docker in development, port 5432), zod, bcrypt, jsonwebtoken, axios, Vitest.
 
 ## Project structure
 
@@ -56,7 +56,7 @@ apps/
     src/abuse/          rate-limit.ts (per-send and per-address limits on the public routes)
     src/auth/           users.ts (seed user at startup, bcrypt login check), session.ts (JWT in an
                         httpOnly cookie, requireSession middleware)
-    src/mail/           send.ts (Resend: HTTP API, or its SMTP relay when the message has an AMP part)
+    src/mail/           send.ts (Resend; SendGrid when the message has an AMP part)
     src/pages/          rating-html.ts (HTML of the hosted page)
     src/assets/         saved.png (the "Rating saved" receipt image)
   web/                  Next.js dashboard
